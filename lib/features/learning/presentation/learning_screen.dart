@@ -1,23 +1,20 @@
-import 'package:flutter/material.dart';
-import 'package:animate_do/animate_do.dart';
-import 'package:amde_haymanot_abalat_guday/shared/models/comment.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
-import 'package:provider/provider.dart';
-import 'package:amde_haymanot_abalat_guday/features/learning/data/learning_service.dart';
-import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/core/network/api_service.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
+import 'package:amde_haymanot_abalat_guday/features/home/presentation/home_screen.dart';
+import 'package:amde_haymanot_abalat_guday/features/learning/data/learning_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/learning/presentation/article_viewer.dart';
-import 'package:amde_haymanot_abalat_guday/features/learning/presentation/video_player.dart';
 import 'package:amde_haymanot_abalat_guday/features/learning/presentation/learning_admin_screen.dart';
+import 'package:amde_haymanot_abalat_guday/features/learning/presentation/video_player.dart';
+import 'package:amde_haymanot_abalat_guday/shared/models/comment.dart';
+import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
-// --- Premium Theme Constants ---
-const Color premiumDark = Color(0xFF0F172A);
-const Color premiumGold = Color(0xFFC5A059);
+// ── MODEL (Shared with ArticleViewerScreen & VideoPlayerScreen) ─────────────
 
 class LearningContent {
   final String id;
@@ -57,15 +54,10 @@ class LearningContent {
   });
 
   static DateTime _parseDate(dynamic dateString) {
-    if (dateString == null || dateString is! String) {
-      return DateTime.now();
-    }
+    if (dateString == null || dateString is! String) return DateTime.now();
     try {
       return DateTime.parse(dateString);
-    } catch (e) {
-      debugPrint('--- Date parsing failed ---');
-      debugPrint('Value: $dateString, Error: $e');
-      debugPrint('-------------------------');
+    } catch (_) {
       return DateTime.now();
     }
   }
@@ -73,17 +65,17 @@ class LearningContent {
   factory LearningContent.fromJson(Map<String, dynamic> json) {
     return LearningContent(
       id: json['id']?.toString() ?? UniqueKey().toString(),
-      title: json['title'] ?? '',
-      author: json['author'] ?? '',
-      authorAvatar: ApiService.getImageUrl(json['authorAvatar']),
+      title: (json['title'] ?? '').toString(),
+      author: (json['author'] ?? '').toString(),
+      authorAvatar: ApiService.getImageUrl(json['authorAvatar']?.toString()),
       publishDate: _parseDate(json['publishDate']),
-      description: json['description'] ?? '',
-      type: json['type'] ?? 'article',
-      imageUrl: ApiService.getImageUrl(json['imageUrl'] ?? ''),
-      content: json['content'] ?? '',
-      duration: json['duration'] ?? 'N/A',
-      category: json['category'] ?? '',
-      difficulty: json['difficulty'] ?? 'Beginner',
+      description: (json['description'] ?? '').toString(),
+      type: (json['type'] ?? 'article').toString().toLowerCase(),
+      imageUrl: ApiService.getImageUrl((json['imageUrl'] ?? '').toString()),
+      content: (json['content'] ?? '').toString(),
+      duration: (json['duration'] ?? '').toString(),
+      category: (json['category'] ?? '').toString(),
+      difficulty: (json['difficulty'] ?? 'መደበኛ').toString(),
       likes: (json['likes'] as num?)?.toInt() ?? 0,
       isLiked: json['isLiked'] == 1 || json['isLiked'] == true,
       isBookmarked: json['isBookmarked'] == 1 || json['isBookmarked'] == true,
@@ -91,6 +83,10 @@ class LearningContent {
     );
   }
 }
+
+enum _LearningFilter { all, article, video, bookmarked }
+
+// ── LEARNING SCREEN (Featured Study Banner + Editorial Library Rows) ────────
 
 class LearningScreen extends StatefulWidget {
   const LearningScreen({super.key});
@@ -100,1226 +96,712 @@ class LearningScreen extends StatefulWidget {
 }
 
 class _LearningScreenState extends State<LearningScreen> {
+  final TextEditingController _searchController = TextEditingController();
   List<LearningContent> _contentList = [];
   bool _isLoading = true;
   String? _error;
-  final ScrollController _scrollController = ScrollController();
+  String _searchQuery = '';
+  _LearningFilter _filter = _LearningFilter.all;
 
   @override
   void initState() {
     super.initState();
     _fetchLearningContent();
-  }
-
-  Future<void> _fetchLearningContent() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-    final result = await LearningService.getLearningContent();
-    if (mounted) {
-      if (result['success']) {
-        // Deduplicate items by ID
-        final Map<String, LearningContent> uniqueContentMap = {};
-        for (var item in (result['data'] as List)) {
-          final content = LearningContent.fromJson(item);
-          // If duplicate ID exists, keep the first one
-          if (!uniqueContentMap.containsKey(content.id)) {
-            uniqueContentMap[content.id] = content;
-          }
-        }
-
-        setState(() {
-          _contentList = uniqueContentMap.values.toList();
-          _isLoading = false;
-        });
-      } else {
-        final l10n = AppLocalizations.of(context)!;
-        setState(() {
-          _error = result['message'] ?? l10n.learningFailedToLoad;
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  void _onAdminAction() {
-    _fetchLearningContent();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final userProvider = Provider.of<UserProvider>(context);
-    final canManageContent = userProvider.roles.contains('superior_admin') ||
-        userProvider.roles.contains('learning_admin');
-    final isDark = themeProvider.isDarkMode(context);
-    final bgColor = themeProvider.getBackgroundColor(context);
-    final textColor = isDark ? Colors.white : Colors.black87;
-
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: isDark
-                  ? [
-                      Theme.of(context).primaryColor.withValues(alpha: 0.8),
-                      premiumDark,
-                      Colors.black,
-                    ]
-                  : [
-                      Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                      bgColor,
-                      bgColor,
-                    ],
-              stops: const [0.0, 0.4, 1.0]),
-        ),
-        child: RefreshIndicator(
-          onRefresh: _fetchLearningContent,
-          color: premiumGold,
-          backgroundColor: isDark ? premiumDark : Colors.white,
-          child: CustomScrollView(
-            controller: _scrollController,
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                floating: true,
-                backgroundColor: Colors.transparent,
-                expandedHeight: 120,
-                leading: IconButton(
-                  icon: Icon(Icons.sort, color: textColor),
-                  onPressed: () => Scaffold.of(context).openDrawer(),
-                ),
-                flexibleSpace: FlexibleSpaceBar(
-                  titlePadding: const EdgeInsets.only(left: 60, bottom: 16),
-                  title: Text(l10n.learningCenter,
-                      style: GoogleFonts.notoSansEthiopic(
-                          fontWeight: FontWeight.bold,
-                          color: textColor,
-                          fontSize: 18)),
-                  background: Container(
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: isDark
-                                ? [
-                                    Colors.black.withValues(alpha: 0.6),
-                                    Colors.transparent
-                                  ]
-                                : [
-                                    Theme.of(context)
-                                        .primaryColor
-                                        .withValues(alpha: 0.2),
-                                    Colors.transparent
-                                  ])),
-                  ),
-                ),
-                actions: [
-                  if (canManageContent)
-                    IconButton(
-                        icon: Icon(Iconsax.edit, color: textColor),
-                        tooltip: l10n.learningManageContent,
-                        onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => LearningAdminHubScreen(
-                                  onDataChanged: _onAdminAction,
-                                ),
-                              ),
-                            )),
-                  IconButton(
-                      onPressed: () {},
-                      icon: Icon(Iconsax.search_normal, color: textColor),
-                      tooltip: l10n.learningSearch),
-                  IconButton(
-                    onPressed: () =>
-                        Provider.of<ThemeProvider>(context, listen: false)
-                            .toggleTheme(),
-                    icon: Icon(
-                      isDark ? Iconsax.sun_1 : Iconsax.moon,
-                      color: textColor,
-                    ),
-                    tooltip: l10n.learningToggleTheme,
-                  ),
-                ],
-              ),
-              _buildBody(),
-              const SliverPadding(padding: EdgeInsets.only(bottom: 80)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody() {
-    final l10n = AppLocalizations.of(context)!;
-    if (_isLoading) {
-      return SliverFillRemaining(
-        child: Center(child: CircularProgressIndicator(color: premiumGold)),
-      );
-    }
-    if (_error != null) {
-      return SliverFillRemaining(
-        child: Center(
-            child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Iconsax.warning_2, color: Colors.redAccent, size: 40),
-              const SizedBox(height: 16),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.notoSansEthiopic(
-                    color:
-                        Provider.of<ThemeProvider>(context).isDarkMode(context)
-                            ? Colors.white
-                            : Colors.black87,
-                    fontSize: 16),
-              ),
-            ],
-          ),
-        )),
-      );
-    }
-    if (_contentList.isEmpty) {
-      return SliverFillRemaining(
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Iconsax.document_text, color: Colors.white24, size: 60),
-              const SizedBox(height: 16),
-              Text(
-                l10n.learningNoContent,
-                style: GoogleFonts.notoSansEthiopic(
-                    color:
-                        Provider.of<ThemeProvider>(context).isDarkMode(context)
-                            ? Colors.white60
-                            : Colors.black54,
-                    fontSize: 16),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final content = _contentList[index];
-            return FadeInUp(
-              delay: Duration(milliseconds: 100 * index),
-              child: _LearningContentCard(
-                key: Key('learning_card_${content.id}'),
-                content: content,
-              ),
-            );
-          },
-          childCount: _contentList.length,
-        ),
-      ),
-    );
-  }
-}
-
-class _LearningContentCard extends StatefulWidget {
-  final LearningContent content;
-  const _LearningContentCard({super.key, required this.content});
-
-  @override
-  State<_LearningContentCard> createState() => _LearningContentCardState();
-}
-
-class _LearningContentCardState extends State<_LearningContentCard> {
-  void _handleLike() async {
-    final originalLikedState = widget.content.isLiked;
-    final originalLikes = widget.content.likes;
-    setState(() {
-      widget.content.isLiked = !widget.content.isLiked;
-      widget.content.likes += widget.content.isLiked ? 1 : -1;
-    });
-    final result = await LearningService.toggleLike(widget.content.id);
-    if (!result['success'] && mounted) {
-      setState(() {
-        widget.content.isLiked = originalLikedState;
-        widget.content.likes = originalLikes;
-      });
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(l10n.learningLikeUpdateFailed),
-        backgroundColor: Colors.redAccent,
-      ));
-    }
-  }
-
-  void _handleBookmark() async {
-    final l10n = AppLocalizations.of(context)!;
-    final originalBookmarkState = widget.content.isBookmarked;
-    setState(() => widget.content.isBookmarked = !widget.content.isBookmarked);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(widget.content.isBookmarked
-          ? l10n.learningBookmarkAdded
-          : l10n.learningBookmarkRemoved),
-      backgroundColor:
-          widget.content.isBookmarked ? premiumGold : Colors.grey[800],
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 1),
-    ));
-    final result = await LearningService.toggleBookmark(widget.content.id);
-    if (!result['success'] && mounted) {
-      setState(() => widget.content.isBookmarked = originalBookmarkState);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(l10n.learningBookmarkUpdateFailed),
-        backgroundColor: Colors.redAccent,
-      ));
-    }
-  }
-
-  void _showComments() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _CommentsSheet(
-          content: widget.content,
-          onCommentAdded: (newCommentCount) {
-            setState(() {
-              widget.content.commentCount = newCommentCount;
-            });
-          }),
-    );
-  }
-
-  void _handleContentTap() {
-    if (widget.content.type == 'video') {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => VideoPlayerScreen(content: widget.content),
-        ),
-      );
-    } else {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => ArticleViewerScreen(content: widget.content),
-        ),
-      );
-    }
-  }
-
-  Color _getDifficultyColor(String d) {
-    switch (d.toLowerCase()) {
-      case 'beginner':
-      case 'ጀማሪ':
-        return Colors.greenAccent;
-      case 'intermediate':
-      case 'መካከለኛ':
-        return Colors.orangeAccent;
-      case 'advanced':
-      case 'ከፍተኛ':
-        return Colors.redAccent;
-      default:
-        return Colors.grey;
-    }
-  }
-
-  String _getLocalizedDifficulty(BuildContext context, String difficulty) {
-    final l10n = AppLocalizations.of(context)!;
-    switch (difficulty.toLowerCase()) {
-      case 'beginner':
-      case 'ጀማሪ':
-        return l10n.learningDifficultyBeginner;
-      case 'intermediate':
-      case 'መካከለኛ':
-        return l10n.learningDifficultyIntermediate;
-      case 'advanced':
-      case 'ከፍተኛ':
-        return l10n.learningDifficultyAdvanced;
-      default:
-        return difficulty;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final isDark = Provider.of<ThemeProvider>(context).isDarkMode(context);
-    final cardColor =
-        isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.05)
-        : Colors.grey.withValues(alpha: 0.2);
-    final shadowColor = isDark
-        ? Colors.black.withValues(alpha: 0.2)
-        : Colors.grey.withValues(alpha: 0.1);
-    final textColor = isDark ? Colors.white : Colors.black87;
-    final subTextColor = isDark ? Colors.white70 : Colors.black54;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 24),
-      decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: borderColor),
-          boxShadow: [
-            BoxShadow(
-                color: shadowColor, blurRadius: 10, offset: const Offset(0, 5))
-          ]),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Make the main content area clickable
-          InkWell(
-            onTap: _handleContentTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildImageHeader(),
-                Transform.translate(
-                    offset: const Offset(0, -25), child: _buildAuthorInfoBar()),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .primaryColor
-                                      .withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                      color: Theme.of(context)
-                                          .primaryColor
-                                          .withValues(alpha: 0.5))),
-                              child: Text(
-                                  widget.content.category.isEmpty
-                                      ? l10n.learningCategoryGeneral
-                                          .toUpperCase()
-                                      : widget.content.category.toUpperCase(),
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 10,
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold),
-                                  overflow: TextOverflow.ellipsis),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 5),
-                              decoration: BoxDecoration(
-                                  color: _getDifficultyColor(
-                                          widget.content.difficulty)
-                                      .withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                      color: _getDifficultyColor(
-                                              widget.content.difficulty)
-                                          .withValues(alpha: 0.3))),
-                              child: Text(
-                                  _getLocalizedDifficulty(
-                                      context, widget.content.difficulty),
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 10,
-                                      color: _getDifficultyColor(
-                                          widget.content.difficulty),
-                                      fontWeight: FontWeight.bold),
-                                  overflow: TextOverflow.ellipsis),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                          widget.content.title.isEmpty
-                              ? l10n.learningNoTitle
-                              : widget.content.title,
-                          style: GoogleFonts.notoSansEthiopic(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          )),
-                      const SizedBox(height: 8),
-                      Text(widget.content.description,
-                          style: GoogleFonts.notoSansEthiopic(
-                            fontSize: 14,
-                            color: subTextColor,
-                            height: 1.5,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Divider(color: Colors.white.withValues(alpha: 0.1), height: 1),
-          _buildActionBar(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionBar() {
-    final isDark = Provider.of<ThemeProvider>(context).isDarkMode(context);
-    final subTextColor = isDark ? Colors.white70 : Colors.black54;
-    final primaryColor = Theme.of(context).primaryColor;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(children: [
-            InkWell(
-              onTap: _handleLike,
-              child: Row(
-                children: [
-                  Icon(widget.content.isLiked ? Iconsax.heart5 : Iconsax.heart,
-                      color: widget.content.isLiked
-                          ? Colors.redAccent
-                          : subTextColor,
-                      size: 22),
-                  if (widget.content.likes > 0) ...[
-                    const SizedBox(width: 8),
-                    Text(widget.content.likes.toString(),
-                        style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600, color: subTextColor)),
-                  ]
-                ],
-              ),
-            ),
-            const SizedBox(width: 24),
-            InkWell(
-              onTap: _showComments,
-              child: Row(
-                children: [
-                  Icon(Iconsax.message, color: subTextColor, size: 22),
-                  const SizedBox(width: 8),
-                  Text(widget.content.commentCount.toString(),
-                      style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600, color: subTextColor)),
-                ],
-              ),
-            )
-          ]),
-          InkWell(
-            onTap: _handleBookmark,
-            child: Icon(
-                widget.content.isBookmarked
-                    ? Iconsax.bookmark5
-                    : Iconsax.bookmark,
-                color:
-                    widget.content.isBookmarked ? primaryColor : subTextColor,
-                size: 22),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAuthorInfoBar() {
-    final ethiopianDate =
-        EthiopianDate.fromGregorian(widget.content.publishDate);
-    final isDark = Provider.of<ThemeProvider>(context).isDarkMode(context);
-    final primaryColor = Theme.of(context).primaryColor;
-    final cardColor = isDark ? const Color(0xFF1E1E2E) : Colors.white;
-    final borderColor = primaryColor.withValues(alpha: 0.3);
-    final shadowColor = isDark
-        ? Colors.black.withValues(alpha: 0.3)
-        : Colors.grey.withValues(alpha: 0.2);
-    final textColor = isDark ? Colors.white : Colors.black87;
-    final subTextColor = isDark ? Colors.white54 : Colors.black54;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: cardColor, // Darker card background
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor,
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          )
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: primaryColor, width: 1.5),
-            ),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: isDark ? Colors.grey[800] : Colors.grey[300],
-              backgroundImage: widget.content.authorAvatar != null &&
-                      widget.content.authorAvatar!.isNotEmpty
-                  ? CachedNetworkImageProvider(widget.content.authorAvatar!)
-                  : null,
-              child: (widget.content.authorAvatar == null ||
-                      widget.content.authorAvatar!.isEmpty)
-                  ? Text(
-                      widget.content.author.isNotEmpty
-                          ? widget.content.author[0]
-                          : '?',
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold, color: textColor),
-                    )
-                  : null,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.content.author.isEmpty
-                      ? AppLocalizations.of(context)!.learningUnknownAuthor
-                      : widget.content.author,
-                  style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                      fontSize: 14),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  ethiopianDate.toString(),
-                  style: GoogleFonts.poppins(color: subTextColor, fontSize: 11),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildImageHeader() {
-    return GestureDetector(
-      onTap: _handleContentTap,
-      child: Hero(
-        tag: 'content_image_${widget.content.id}',
-        child: Container(
-          height: 180,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.black26,
-            image: widget.content.imageUrl.isNotEmpty
-                ? DecorationImage(
-                    image: CachedNetworkImageProvider(widget.content.imageUrl),
-                    fit: BoxFit.cover,
-                  )
-                : null,
-          ),
-          child: widget.content.imageUrl.isEmpty
-              ? Center(
-                  child: Icon(
-                    widget.content.type == 'video'
-                        ? Iconsax.video_play
-                        : Iconsax.document_text,
-                    size: 48,
-                    color: Colors.white24,
-                  ),
-                )
-              : Container(
-                  decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [
-                    Colors.black.withValues(alpha: 0.6),
-                    Colors.transparent
-                  ], begin: Alignment.bottomCenter, end: Alignment.topCenter)),
-                  child: Center(
-                    child: widget.content.type == 'video'
-                        ? Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.5),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white54)),
-                            child: const Icon(Iconsax.play,
-                                color: Colors.white, size: 30),
-                          )
-                        : null,
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CommentsSheet extends StatefulWidget {
-  final LearningContent content;
-  final Function(int) onCommentAdded;
-
-  const _CommentsSheet({required this.content, required this.onCommentAdded});
-
-  @override
-  State<_CommentsSheet> createState() => _CommentsSheetState();
-}
-
-class _CommentsSheetState extends State<_CommentsSheet> {
-  final TextEditingController _commentController = TextEditingController();
-  List<Comment> _comments = [];
-  bool _isLoading = true;
-  bool _isSending = false;
-  String? _error;
-  Comment? _replyingTo;
-  Comment? _editingComment;
-  // Track expanded comment IDs for replies
-  final Set<int> _expandedComments = {};
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _fetchComments();
-    });
   }
 
   @override
   void dispose() {
-    _commentController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchComments() async {
-    final l10n = AppLocalizations.of(context)!;
+  Future<void> _fetchLearningContent() async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _error = null;
     });
 
-    final result = await LearningService.getComments(widget.content.id);
+    final result = await LearningService.getLearningContent();
+    if (!mounted) return;
 
-    if (mounted) {
-      if (result['success']) {
-        final List<dynamic> data = result['data'] as List<dynamic>? ?? [];
-        setState(() {
-          _comments = data.map((e) => Comment.fromJson(e)).toList();
-          _isLoading = false;
-        });
-        widget.onCommentAdded(_comments.length);
-      } else {
-        setState(() {
-          _error = result['message'] ?? l10n.learningCommentsLoadFailed;
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _submitComment() async {
-    final l10n = AppLocalizations.of(context)!;
-    final text = _commentController.text.trim();
-    if (text.isEmpty || _isSending) return;
-
-    setState(() {
-      _isSending = true;
-    });
-
-    Map<String, dynamic> result;
-    if (_editingComment != null) {
-      result = await LearningService.updateComment(_editingComment!.id, text);
-    } else {
-      // Logic for nested replies:
-      // If _replyingTo has a parentId, it's a nested reply. Use THAT parentId.
-      // If _replyingTo has no parentId, it's a top-level comment. Use _replyingTo.id.
-      int? effectiveParentId;
-      if (_replyingTo != null) {
-        effectiveParentId = _replyingTo!.parentId ?? _replyingTo!.id;
-      }
-
-      result = await LearningService.addComment(widget.content.id, text,
-          parentId: effectiveParentId);
-    }
-
-    if (mounted) {
-      setState(() {
-        _isSending = false;
-      });
-
-      if (result['success']) {
-        if (_editingComment != null) {
-          setState(() {
-            final index =
-                _comments.indexWhere((c) => c.id == _editingComment!.id);
-            if (index != -1) {
-              _comments[index] = Comment(
-                id: _editingComment!.id,
-                userId: _editingComment!.userId,
-                author: _editingComment!.author,
-                authorAvatar: _editingComment!.authorAvatar,
-                text: text,
-                timestamp: _editingComment!.timestamp,
-                parentId: _editingComment!.parentId,
-              );
-            }
-            _editingComment = null;
-            _commentController.clear();
-          });
-        } else {
-          _commentController.clear();
-          _replyingTo = null;
-          await _fetchComments(); // Refresh list
+    if (result['success'] == true && result['data'] is List) {
+      final Map<String, LearningContent> uniqueMap = {};
+      for (final item in result['data'] as List) {
+        if (item is Map<String, dynamic>) {
+          final parsed = LearningContent.fromJson(item);
+          uniqueMap.putIfAbsent(parsed.id, () => parsed);
         }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(result['message'] ?? l10n.learningFailedToPostComment),
-          backgroundColor: Colors.redAccent,
-        ));
       }
+      setState(() {
+        _contentList = uniqueMap.values.toList();
+        _isLoading = false;
+      });
+    } else {
+      setState(() {
+        _error = result['message']?.toString() ??
+            'የትምህርት መረጃዎችን መጫን አልተቻለም።';
+        _isLoading = false;
+      });
     }
   }
 
-  Future<void> _deleteComment(Comment comment) async {
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: premiumDark,
-        title: Text(l10n.learningDeleteCommentTitle,
-            style: const TextStyle(color: Colors.white)),
-        content: Text(l10n.learningDeleteCommentConfirm,
-            style: const TextStyle(color: Colors.white70)),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l10n.cancelButton,
-                  style: const TextStyle(color: Colors.white54))),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.learningDeleteAction,
-                  style: const TextStyle(color: Colors.redAccent))),
-        ],
+  List<LearningContent> get _filteredItems {
+    return _contentList.where((item) {
+      switch (_filter) {
+        case _LearningFilter.article:
+          if (item.type == 'video') return false;
+        case _LearningFilter.video:
+          if (item.type != 'video') return false;
+        case _LearningFilter.bookmarked:
+          if (!item.isBookmarked) return false;
+        case _LearningFilter.all:
+          break;
+      }
+      if (_searchQuery.trim().isEmpty) return true;
+      final q = _searchQuery.trim().toLowerCase();
+      return item.title.toLowerCase().contains(q) ||
+          item.description.toLowerCase().contains(q) ||
+          item.author.toLowerCase().contains(q) ||
+          item.category.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  void _openContent(LearningContent item) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => item.type == 'video'
+            ? VideoPlayerScreen(content: item)
+            : ArticleViewerScreen(content: item),
       ),
     );
-
-    if (confirmed == true) {
-      final result = await LearningService.deleteComment(comment.id);
-      if (mounted) {
-        if (result['success']) {
-          setState(() {
-            _comments.removeWhere((c) => c.id == comment.id);
-          });
-          widget.onCommentAdded(_comments.length);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content:
-                Text(result['message'] ?? l10n.learningCommentDeleteFailed),
-            backgroundColor: Colors.red,
-          ));
-        }
-      }
-    }
   }
 
-  void _cancelEditReply() {
-    setState(() {
-      _replyingTo = null;
-      _editingComment = null;
-      _commentController.clear();
-    });
+  void _showComments(LearningContent item) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _LearningCommentsSheet(
+        content: item,
+        onCountChanged: (count) => setState(() => item.commentCount = count),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final currentUserId = userProvider.userProfile?['id']?.toString() ?? '';
-    final isSuperiorAdmin = userProvider.isSuperiorAdmin;
-    final isSystemAdmin = userProvider.isSystemAdmin;
-    final userTenantId = userProvider.tenantId;
+    final themeProvider = context.watch<ThemeProvider>();
+    final userProvider = context.watch<UserProvider>();
+    final isDark = themeProvider.isDarkMode(context);
 
-    // Group comments: Map of parentId -> list of replies
-    final Map<int, List<Comment>> repliesMap = {};
-    final List<Comment> topLevelComments = [];
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final primarySoft =
+        isDark ? AppColors.darkPrimarySoft : AppColors.primarySoft;
+    final onPrimary =
+        isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
 
-    for (var comment in _comments) {
-      if (comment.parentId == null) {
-        topLevelComments.add(comment);
-      } else {
-        repliesMap.putIfAbsent(comment.parentId!, () => []).add(comment);
-      }
-    }
+    final canManage = userProvider.roles.contains('superior_admin') ||
+        userProvider.roles.contains('learning_admin');
+    final items = _filteredItems;
+    final showFeatured =
+        items.isNotEmpty && _searchQuery.isEmpty && _filter == _LearningFilter.all;
+    final featured = showFeatured ? items.first : null;
+    final listItems = showFeatured ? items.sublist(1) : items;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      decoration: BoxDecoration(
-          color: premiumDark,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-              top: BorderSide(
-                  color: premiumGold.withValues(alpha: 0.3), width: 1))),
-      child: Column(
-        children: [
-          // Handle
-          Center(
-            child: Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 8),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(10))),
-          ),
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Text(l10n.learningCommentsHeader,
-                    style: GoogleFonts.poppins(
-                        fontSize: 18,
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                if (!_isLoading)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                        color: premiumGold,
-                        borderRadius: BorderRadius.circular(12)),
-                    child: Text(
-                      "${_comments.length}",
-                      style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: premiumDark),
-                    ),
-                  ),
-                const Spacer(),
-                IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Colors.white70))
-              ],
-            ),
-          ),
-          const Divider(color: Colors.white10),
-          // List
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: premiumGold))
-                : _error != null
-                    ? Center(
-                        child: Text(_error!,
-                            style: const TextStyle(color: Colors.redAccent)))
-                    : _comments.isEmpty
-                        ? Center(
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: _fetchLearningContent,
+          color: primary,
+          backgroundColor: surface,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  // 1. Minimal Editorial Top Bar
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
+                      child: Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 10),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(11),
+                              onTap: () => HomeScreen.openDrawer(context),
+                              child: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: surface,
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(color: border),
+                                ),
+                                child: Icon(
+                                  Icons.menu_rounded,
+                                  size: 20,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
                             child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(Iconsax.message,
-                                    size: 48, color: Colors.white24),
-                                const SizedBox(height: 16),
-                                Text(l10n.learningNoCommentsYet,
-                                    style: GoogleFonts.notoSansEthiopic(
-                                        color: Colors.white54)),
+                                Text(
+                                  'የትምህርት ማዕከል',
+                                  style: GoogleFonts.notoSerifEthiopic(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w700,
+                                    color: textPrimary,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${_contentList.length} ትምህርቶች · ጽሑፎች እና ቪዲዮዎች',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 11.5,
+                                    color: textSecondary,
+                                  ),
+                                ),
                               ],
                             ),
-                          )
-                        : ListView.builder(
-                            padding: const EdgeInsets.all(16),
-                            itemCount: topLevelComments.length,
-                            itemBuilder: (context, index) {
-                              final comment = topLevelComments[index];
-                              final replies = repliesMap[comment.id] ?? [];
-
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildCommentItem(
-                                      comment,
-                                      currentUserId,
-                                      isSystemAdmin,
-                                      isSuperiorAdmin,
-                                      userTenantId,
-                                      l10n),
-                                  if (replies.isNotEmpty)
-                                    Padding(
-                                      padding:
-                                          const EdgeInsets.only(left: 32.0),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          if (_expandedComments
-                                              .contains(comment.id)) ...[
-                                            ...replies.map((reply) =>
-                                                _buildCommentItem(
-                                                    reply,
-                                                    currentUserId,
-                                                    isSystemAdmin,
-                                                    isSuperiorAdmin,
-                                                    userTenantId,
-                                                    l10n,
-                                                    isReply: true)),
-                                            TextButton(
-                                              onPressed: () {
-                                                setState(() {
-                                                  _expandedComments
-                                                      .remove(comment.id);
-                                                });
-                                              },
-                                              child: Text(
-                                                  l10n.learningHideReplies,
-                                                  style: const TextStyle(
-                                                      color: Colors.white54,
-                                                      fontSize: 12)),
-                                            ),
-                                          ] else
-                                            TextButton(
-                                              onPressed: () {
-                                                setState(() {
-                                                  _expandedComments
-                                                      .add(comment.id);
-                                                });
-                                              },
-                                              child: Text(
-                                                  l10n.learningViewReplies(
-                                                      replies.length),
-                                                  style: const TextStyle(
-                                                      color: Colors.white54,
-                                                      fontSize: 12)),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              );
-                            },
                           ),
-          ),
-          // Reply/Edit Indicator
-          if (_replyingTo != null || _editingComment != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              color: Colors.white.withValues(alpha: 0.05),
-              child: Row(
-                children: [
-                  Icon(
-                    _editingComment != null ? Iconsax.edit : Icons.reply,
-                    size: 16,
-                    color: premiumGold,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _editingComment != null
-                          ? l10n.learningEditingComment
-                          : l10n.learningReplyingTo(_replyingTo!.author),
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 12),
+                          if (canManage) ...[
+                            const SizedBox(width: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(11),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => LearningAdminHubScreen(
+                                    onDataChanged: _fetchLearningContent,
+                                  ),
+                                ),
+                              ),
+                              child: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: primarySoft,
+                                  borderRadius: BorderRadius.circular(11),
+                                  border: Border.all(color: border),
+                                ),
+                                child: Icon(
+                                  Icons.edit_note_rounded,
+                                  size: 20,
+                                  color: primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 8),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(11),
+                            onTap: () => themeProvider.toggleTheme(),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: surface,
+                                borderRadius: BorderRadius.circular(11),
+                                border: Border.all(color: border),
+                              ),
+                              child: Icon(
+                                isDark
+                                    ? Icons.light_mode_outlined
+                                    : Icons.dark_mode_outlined,
+                                size: 19,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close,
-                        size: 16, color: Colors.white54),
-                    onPressed: _cancelEditReply,
+
+                  // 2. Crisp Search Input
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (v) => setState(() => _searchQuery = v),
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13.5,
+                          color: textPrimary,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'ትምህርት፣ ርዕስ ወይም መምህር ይፈልጉ...',
+                          hintStyle: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13,
+                            color: textSecondary,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                            color: textSecondary,
+                          ),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: textSecondary,
+                                  ),
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: surface,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: border),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: border),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: primary, width: 1.4),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
+
+                  // 3. Segmented Tab Filter Bar
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _LearningFilterChip(
+                              label: 'ሁሉም',
+                              icon: Icons.grid_view_rounded,
+                              selected: _filter == _LearningFilter.all,
+                              primary: primary,
+                              onPrimary: onPrimary,
+                              surface: surface,
+                              border: border,
+                              textColor: textSecondary,
+                              onTap: () => setState(
+                                () => _filter = _LearningFilter.all,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            _LearningFilterChip(
+                              label: 'ጽሑፎች',
+                              icon: Icons.article_outlined,
+                              selected: _filter == _LearningFilter.article,
+                              primary: primary,
+                              onPrimary: onPrimary,
+                              surface: surface,
+                              border: border,
+                              textColor: textSecondary,
+                              onTap: () => setState(
+                                () => _filter = _LearningFilter.article,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            _LearningFilterChip(
+                              label: 'ቪዲዮዎች',
+                              icon: Icons.play_circle_outline_rounded,
+                              selected: _filter == _LearningFilter.video,
+                              primary: primary,
+                              onPrimary: onPrimary,
+                              surface: surface,
+                              border: border,
+                              textColor: textSecondary,
+                              onTap: () => setState(
+                                () => _filter = _LearningFilter.video,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            _LearningFilterChip(
+                              label: 'የተቀመጡ',
+                              icon: Icons.bookmark_border_rounded,
+                              selected: _filter == _LearningFilter.bookmarked,
+                              primary: primary,
+                              onPrimary: onPrimary,
+                              surface: surface,
+                              border: border,
+                              textColor: textSecondary,
+                              onTap: () => setState(
+                                () => _filter = _LearningFilter.bookmarked,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // 4. Body States
+                  if (_isLoading)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 56),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: primary,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (_error != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+                        child: Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: border),
+                          ),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.cloud_off_rounded,
+                                size: 32,
+                                color: textSecondary,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 13,
+                                  color: textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextButton(
+                                onPressed: _fetchLearningContent,
+                                child: Text(
+                                  'እንደገና ሞክር',
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    color: primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (items.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 32,
+                          ),
+                          decoration: BoxDecoration(
+                            color: surface,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: border),
+                          ),
+                          child: Column(
+                            children: [
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  color: primarySoft,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.menu_book_rounded,
+                                  color: primary,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'ምንም ትምህርት አልተገኘም',
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'አዲስ መንፈሳዊ ትምህርት ወይም ጽሑፍ ሲታከል እዚህ ይታያል።',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 12,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    // Featured Study Spotlight Card
+                    if (featured != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                          child: _FeaturedStudyCard(
+                            content: featured,
+                            isDark: isDark,
+                            onTap: () => _openContent(featured),
+                          ),
+                        ),
+                      ),
+
+                    // Section Header for Library List
+                    if (listItems.isNotEmpty)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'ሁሉም ትምህርቶች',
+                                style: GoogleFonts.notoSerifEthiopic(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              Text(
+                                '${listItems.length} ዝርዝር',
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                    // Compact Editorial Library Rows
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+                      sliver: SliverList.separated(
+                        itemCount: listItems.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        itemBuilder: (_, index) {
+                          final item = listItems[index];
+                          return _CompactStudyRow(
+                            content: item,
+                            onTap: () => _openContent(item),
+                            onComment: () => _showComments(item),
+                            onChanged: () => setState(() {}),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-          // Input
-          Container(
-            padding: EdgeInsets.fromLTRB(
-                16, 8, 16, MediaQuery.of(context).viewInsets.bottom + 16),
-            decoration: const BoxDecoration(
-                color: premiumDark,
-                border: Border(top: BorderSide(color: Colors.white10))),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _commentController,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: l10n.learningCommentHint,
-                      hintStyle: const TextStyle(color: Colors.white38),
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.05),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(24),
-                          borderSide: BorderSide.none),
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: _isSending ? null : _submitComment,
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                        color: _isSending ? Colors.white10 : premiumGold,
-                        shape: BoxShape.circle),
-                    child: _isSending
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : const Icon(Iconsax.send_1,
-                            color: premiumDark, size: 20),
-                  ),
-                )
-              ],
-            ),
-          )
-        ],
+          ),
+        ),
       ),
     );
   }
+}
 
-  Widget _buildCommentItem(
-      Comment comment,
-      dynamic currentUserId,
-      bool isSystemAdmin,
-      bool isSuperiorAdmin,
-      String? userTenantId,
-      AppLocalizations l10n,
-      {bool isReply = false}) {
-    // Ensure strict type comparison for ID string
-    final bool isOwner =
-        comment.userId.toString().trim() == currentUserId.toString().trim();
+// ── FEATURED STUDY SPOTLIGHT CARD ───────────────────────────────────────────
 
-    // Deletion Logic: Owner OR System Admin OR School-Specific Superior Admin
-    final bool isAuthorFromMySchool = comment.authorTenantId == userTenantId;
-    final bool canDelete =
-        isOwner || isSystemAdmin || (isSuperiorAdmin && isAuthorFromMySchool);
+class _FeaturedStudyCard extends StatelessWidget {
+  final LearningContent content;
+  final bool isDark;
+  final VoidCallback onTap;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: isReply ? 0.03 : 0.05),
-          borderRadius: BorderRadius.circular(16)),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
+  const _FeaturedStudyCard({
+    required this.content,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final topColor = isDark ? AppColors.darkSurface2 : AppColors.primaryColor;
+    final bottomColor =
+        isDark ? AppColors.darkSurface : AppColors.primaryDeep;
+    final gold = isDark ? AppColors.accentDark : AppColors.accentColor;
+    final isVideo = content.type == 'video';
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [topColor, bottomColor],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark
+                ? AppColors.darkBorder
+                : Colors.white.withValues(alpha: 0.12),
+          ),
+        ),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: isReply ? 14 : 18,
-                  backgroundColor: Colors.white10,
-                  backgroundImage: (comment.authorAvatar != null)
-                      ? CachedNetworkImageProvider(comment.authorAvatar!)
-                      : null,
-                  child: (comment.authorAvatar == null)
-                      ? Text(
-                          comment.author.isNotEmpty ? comment.author[0] : '?',
-                          style: TextStyle(
-                              color: Colors.white, fontSize: isReply ? 12 : 14))
-                      : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                                comment.author.isNotEmpty
-                                    ? comment.author
-                                    : l10n.learningUnknownAuthor,
-                                style: GoogleFonts.poppins(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: isReply ? 12 : 13,
-                                    color: Colors.white)),
-                          ),
-                          Text(
-                              EthiopianDate.fromGregorian(comment.timestamp)
-                                  .toString(),
-                              style: GoogleFonts.poppins(
-                                  fontSize: 10, color: Colors.white54)),
-                        ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: gold.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isVideo
+                            ? Icons.play_circle_filled_rounded
+                            : Icons.auto_stories_rounded,
+                        size: 13,
+                        color: Colors.white,
                       ),
-                      const SizedBox(height: 4),
-                      Text(comment.text,
-                          style: GoogleFonts.notoSansEthiopic(
-                              color: Colors.white70,
-                              fontSize: isReply ? 13 : 14)),
-                    ])),
+                      const SizedBox(width: 5),
+                      Text(
+                        'ተመራጭ ትምህርት',
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                if (content.duration.isNotEmpty && content.duration != 'N/A')
+                  Text(
+                    content.duration,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.78),
+                    ),
+                  ),
               ],
             ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                // Allow replying to replies too (nested reply interaction)
-                _ActionButton(
-                  icon: Icons.reply,
-                  label: l10n.learningReplyAction,
-                  onTap: () {
-                    setState(() {
-                      _replyingTo = comment;
-                      _editingComment = null;
-                      // Pre-fill with @mention if preferred, or just set referencing context
-                      // _commentController.text = "@${comment.author} ";
-                    });
-                  },
+            const SizedBox(height: 14),
+            Text(
+              content.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.notoSerifEthiopic(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                height: 1.28,
+              ),
+            ),
+            if (content.description.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                content.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.notoSansEthiopic(
+                  fontSize: 12.5,
+                  color: Colors.white.withValues(alpha: 0.78),
+                  height: 1.45,
                 ),
-                if (isOwner) ...[
-                  const SizedBox(width: 16),
-                  _ActionButton(
-                    icon: Iconsax.edit,
-                    label: l10n.learningEditAction,
-                    onTap: () {
-                      setState(() {
-                        _editingComment = comment;
-                        _replyingTo = null;
-                        _commentController.text = comment.text;
-                      });
-                    },
+              ),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    content.author.isNotEmpty ? content.author : 'የትምህርት ክፍል',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontSize: 11.5,
+                      color: Colors.white.withValues(alpha: 0.75),
+                    ),
                   ),
-                ],
-                if (canDelete) ...[
-                  const SizedBox(width: 16),
-                  _ActionButton(
-                    icon: Iconsax.trash,
-                    label: l10n.learningDeleteAction,
-                    color: Colors.redAccent.withValues(alpha: 0.7),
-                    onTap: () => _deleteComment(comment),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
                   ),
-                ],
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isVideo ? 'ይመልከቱ' : 'ያንብቡ',
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF10171F),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: Color(0xFF10171F),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-            )
+            ),
           ],
         ),
       ),
@@ -1327,33 +809,649 @@ class _CommentsSheetState extends State<_CommentsSheet> {
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final Color? color;
+// ── COMPACT EDITORIAL LIBRARY ROW ───────────────────────────────────────────
 
-  const _ActionButton({
-    required this.icon,
-    required this.label,
+class _CompactStudyRow extends StatefulWidget {
+  final LearningContent content;
+  final VoidCallback onTap;
+  final VoidCallback onComment;
+  final VoidCallback onChanged;
+
+  const _CompactStudyRow({
+    required this.content,
     required this.onTap,
-    this.color,
+    required this.onComment,
+    required this.onChanged,
+  });
+
+  @override
+  State<_CompactStudyRow> createState() => _CompactStudyRowState();
+}
+
+class _CompactStudyRowState extends State<_CompactStudyRow> {
+  Future<void> _toggleLike() async {
+    final prev = widget.content.isLiked;
+    final prevLikes = widget.content.likes;
+    setState(() {
+      widget.content.isLiked = !prev;
+      widget.content.likes += widget.content.isLiked ? 1 : -1;
+    });
+    final res = await LearningService.toggleLike(widget.content.id);
+    if (res['success'] != true && mounted) {
+      setState(() {
+        widget.content.isLiked = prev;
+        widget.content.likes = prevLikes;
+      });
+    } else {
+      widget.onChanged();
+    }
+  }
+
+  Future<void> _toggleBookmark() async {
+    final prev = widget.content.isBookmarked;
+    setState(() => widget.content.isBookmarked = !prev);
+    final res = await LearningService.toggleBookmark(widget.content.id);
+    if (res['success'] != true && mounted) {
+      setState(() => widget.content.isBookmarked = prev);
+    } else {
+      widget.onChanged();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final primarySoft =
+        isDark ? AppColors.darkPrimarySoft : AppColors.primarySoft;
+    final infoColor = isDark ? AppColors.infoDark : AppColors.infoLight;
+    final gold = isDark ? AppColors.accentDark : AppColors.accentColor;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+
+    final isVideo = widget.content.type == 'video';
+    final hasImage = widget.content.imageUrl.isNotEmpty;
+
+    String dateLabel;
+    try {
+      dateLabel =
+          EthiopianDate.fromGregorian(widget.content.publishDate).toString();
+    } catch (_) {
+      final d = widget.content.publishDate;
+      dateLabel =
+          '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    }
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(15),
+      onTap: widget.onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Compact Square Cover or Icon Tile
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 78,
+                height: 78,
+                child: hasImage
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CachedNetworkImage(
+                            imageUrl: widget.content.imageUrl,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, __, ___) => _StudyPlaceholder(
+                              isVideo: isVideo,
+                              bg: isVideo
+                                  ? infoColor.withValues(alpha: 0.14)
+                                  : primarySoft,
+                              fg: isVideo ? infoColor : primary,
+                            ),
+                          ),
+                          if (isVideo)
+                            Center(
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withValues(alpha: 0.62),
+                                ),
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                        ],
+                      )
+                    : _StudyPlaceholder(
+                        isVideo: isVideo,
+                        bg: isVideo
+                            ? infoColor.withValues(alpha: isDark ? 0.18 : 0.12)
+                            : primarySoft,
+                        fg: isVideo ? infoColor : primary,
+                      ),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Metadata & Actions
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isVideo
+                                ? infoColor.withValues(
+                                    alpha: isDark ? 0.16 : 0.1,
+                                  )
+                                : primarySoft,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            widget.content.category.isNotEmpty
+                                ? widget.content.category
+                                : (isVideo ? 'ቪዲዮ' : 'ጽሑፍ'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              color: isVideo ? infoColor : primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        dateLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 10,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: _toggleBookmark,
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(
+                            widget.content.isBookmarked
+                                ? Icons.bookmark_rounded
+                                : Icons.bookmark_border_rounded,
+                            size: 18,
+                            color: widget.content.isBookmarked
+                                ? gold
+                                : textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    widget.content.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: textPrimary,
+                      height: 1.32,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.content.author.isNotEmpty
+                              ? widget.content.author
+                              : 'የትምህርት ክፍል',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 11,
+                            color: textSecondary,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: _toggleLike,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                widget.content.isLiked
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                size: 16,
+                                color: widget.content.isLiked
+                                    ? danger
+                                    : textSecondary,
+                              ),
+                              if (widget.content.likes > 0) ...[
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${widget.content.likes}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(6),
+                        onTap: widget.onComment,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 2,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 15,
+                                color: textSecondary,
+                              ),
+                              if (widget.content.commentCount > 0) ...[
+                                const SizedBox(width: 3),
+                                Text(
+                                  '${widget.content.commentCount}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StudyPlaceholder extends StatelessWidget {
+  final bool isVideo;
+  final Color bg;
+  final Color fg;
+
+  const _StudyPlaceholder({
+    required this.isVideo,
+    required this.bg,
+    required this.fg,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: bg,
+      alignment: Alignment.center,
+      child: Icon(
+        isVideo ? Icons.play_circle_filled_rounded : Icons.menu_book_rounded,
+        size: 28,
+        color: fg,
+      ),
+    );
+  }
+}
+
+// ── FILTER CHIP ─────────────────────────────────────────────────────────────
+
+class _LearningFilterChip extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final Color primary;
+  final Color onPrimary;
+  final Color surface;
+  final Color border;
+  final Color textColor;
+  final VoidCallback onTap;
+
+  const _LearningFilterChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.primary,
+    required this.onPrimary,
+    required this.surface,
+    required this.border,
+    required this.textColor,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      borderRadius: BorderRadius.circular(99),
       onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, size: 14, color: color ?? Colors.white54),
-          const SizedBox(width: 4),
-          Text(label,
-              style: TextStyle(
-                  fontSize: 11,
-                  color: color ?? Colors.white54,
-                  fontWeight: FontWeight.w500)),
-        ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? primary : surface,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: selected ? primary : border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: selected ? onPrimary : textColor),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: GoogleFonts.notoSansEthiopic(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: selected ? onPrimary : textColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── LEARNING COMMENTS SHEET ─────────────────────────────────────────────────
+
+class _LearningCommentsSheet extends StatefulWidget {
+  final LearningContent content;
+  final ValueChanged<int> onCountChanged;
+
+  const _LearningCommentsSheet({
+    required this.content,
+    required this.onCountChanged,
+  });
+
+  @override
+  State<_LearningCommentsSheet> createState() => _LearningCommentsSheetState();
+}
+
+class _LearningCommentsSheetState extends State<_LearningCommentsSheet> {
+  final _controller = TextEditingController();
+  List<Comment> _comments = [];
+  bool _isLoading = true;
+  bool _isPosting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetch() async {
+    setState(() => _isLoading = true);
+    final res = await LearningService.getComments(widget.content.id);
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is List) {
+      setState(() {
+        _comments = (res['data'] as List)
+            .map((c) => Comment.fromJson(c as Map<String, dynamic>))
+            .toList();
+        _isLoading = false;
+      });
+    } else {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _submit() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _isPosting) return;
+    setState(() => _isPosting = true);
+    final res = await LearningService.addComment(widget.content.id, text);
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is Map<String, dynamic>) {
+      setState(() {
+        _comments.insert(
+          0,
+          Comment.fromJson(res['data'] as Map<String, dynamic>),
+        );
+        _controller.clear();
+        _isPosting = false;
+      });
+      widget.onCountChanged(_comments.length);
+    } else {
+      setState(() => _isPosting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onPrimary =
+        isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.65,
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          border: Border(top: BorderSide(color: border)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'አስተያየቶች (${_comments.length})',
+                    style: GoogleFonts.notoSerifEthiopic(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: textPrimary,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      color: textSecondary,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: border),
+            Expanded(
+              child: _isLoading
+                  ? Center(child: CircularProgressIndicator(color: primary))
+                  : _comments.isEmpty
+                      ? Center(
+                          child: Text(
+                            'እስካሁን አስተያየት የለም',
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: _comments.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (_, i) {
+                            final c = _comments[i];
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: isDark
+                                      ? AppColors.darkPrimarySoft
+                                      : AppColors.primarySoft,
+                                  child: Text(
+                                    c.author.isNotEmpty
+                                        ? c.author.characters.first
+                                        : 'አ',
+                                    style: TextStyle(
+                                      color: primary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        c.author,
+                                        style: GoogleFonts.notoSansEthiopic(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: textPrimary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        c.text,
+                                        style: GoogleFonts.notoSansEthiopic(
+                                          fontSize: 12.5,
+                                          color: textSecondary,
+                                          height: 1.45,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: border)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      style: GoogleFonts.notoSansEthiopic(
+                        color: textPrimary,
+                        fontSize: 13.5,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'አስተያየትዎን ይጻፉ...',
+                        hintStyle: GoogleFonts.notoSansEthiopic(
+                          color: textSecondary,
+                          fontSize: 13,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: _isPosting ? null : _submit,
+                    style: IconButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: onPrimary,
+                      fixedSize: const Size(42, 42),
+                    ),
+                    icon: _isPosting
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: onPrimary,
+                            ),
+                          )
+                        : const Icon(Icons.send_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

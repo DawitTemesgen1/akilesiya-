@@ -1,12 +1,14 @@
-// lib/admin/manage_family.dart
+// lib/features/family/presentation/manage_family_screen.dart
 
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/admin_services.dart';
 import 'package:amde_haymanot_abalat_guday/features/family/data/family_service.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
+import 'package:provider/provider.dart';
 
-// ለተጠቃሚ ምርጫ ቀላል ሞዴል
 class LinkUser {
   final String id;
   final String name;
@@ -18,6 +20,7 @@ class LinkUser {
 
 class ManageFamilyLinksScreen extends StatefulWidget {
   const ManageFamilyLinksScreen({super.key});
+
   @override
   State<ManageFamilyLinksScreen> createState() =>
       _ManageFamilyLinksScreenState();
@@ -37,171 +40,407 @@ class _ManageFamilyLinksScreenState extends State<ManageFamilyLinksScreen> {
   Future<void> _fetchInitialData() async {
     setState(() => _isLoading = true);
     try {
-      final linksResult = await FamilyService.getAllFamilyLinks();
-      final usersResult = await AdminService.getAllUsers();
+      final results = await Future.wait([
+        FamilyService.getAllFamilyLinks(),
+        AdminService.getAllUsers(),
+      ]);
+      final linksResult = results[0];
+      final usersResult = results[1];
 
-      if (mounted) {
-        if (linksResult['success'] && usersResult['success']) {
-          setState(() {
-            _links = linksResult['data'];
-            _allUsers = (usersResult['data'] as List)
-                .map((u) => LinkUser(
-                    id: u['id'].toString(), name: u['full_name'] ?? 'ያልታወቀ'))
-                .toList();
-            _isLoading = false;
-          });
-        } else {
-          throw Exception(linksResult['message'] ??
+      if (!mounted) return;
+      if (linksResult['success'] == true && usersResult['success'] == true) {
+        setState(() {
+          _links = List<dynamic>.from(linksResult['data'] ?? []);
+          _allUsers = (usersResult['data'] as List? ?? [])
+              .map(
+                (u) => LinkUser(
+                  id: u['id'].toString(),
+                  name: u['full_name']?.toString() ?? 'ያልታወቀ',
+                ),
+              )
+              .toList();
+          _isLoading = false;
+        });
+      } else {
+        throw Exception(
+          linksResult['message'] ??
               usersResult['message'] ??
-              'መረጃ መጫን አልተሳካም');
-        }
+              'መረጃ መጫን አልተሳካም',
+        );
       }
     } catch (e) {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
-      }
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      AdminUxHelpers.showFeedback(
+        context,
+        message: 'መረጃ መጫን አልተሳካም፦ $e',
+        isError: true,
+      );
     }
   }
 
-  void _showAddLinkDialog() {
-    final formKey = GlobalKey<FormState>();
+  Future<void> _handleDeleteLink(Map<String, dynamic> link) async {
+    final parentName = link['parent_name']?.toString() ?? 'ወላጅ';
+    final studentName = link['student_name']?.toString() ?? 'ተማሪ';
+
+    final confirmed = await AdminUxHelpers.confirmDelete(
+      context,
+      title: 'የቤተሰብ ትስስር ይሰረዝ?',
+      message: 'በ "$parentName" እና "$studentName" መካከል ያለውን የቤተሰብ ትስስር ማስወገድ ይፈልጋሉ?',
+      confirmLabel: 'አስወግድ',
+      icon: Icons.link_off_rounded,
+    );
+    if (!confirmed || !mounted) return;
+
+    final result = await FamilyService.deleteFamilyLink(link['id']);
+    if (!mounted) return;
+
+    final ok = result['success'] == true;
+    AdminUxHelpers.showFeedback(
+      context,
+      message: ok
+          ? 'የቤተሰብ ትስስር በተሳካ ሁኔታ ተወግዷል።'
+          : (result['message']?.toString() ?? 'ትስስሩን ማስወገድ አልተሳካም።'),
+      isError: !ok,
+    );
+    if (ok) {
+      _fetchInitialData();
+    }
+  }
+
+  void _showAddLinkSheet() {
     LinkUser? selectedParent;
     LinkUser? selectedStudent;
+    bool attemptedSubmit = false;
+    bool isSubmitting = false;
 
-    showDialog(
-        context: context,
-        builder: (context) {
-          return StatefulBuilder(
-            builder: (context, setModalState) {
-              return AlertDialog(
-                title: Text("አዲስ የቤተሰብ ትስስር ይፍጠሩ"),
-                content: Form(
-                  key: formKey,
+    final isDark =
+        Provider.of<ThemeProvider>(context, listen: false).isDarkMode(context);
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final fieldBg = isDark ? AppColors.darkSurface2 : AppColors.backgroundColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onAccent = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: cardBg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: 20,
+                  right: 20,
+                  top: 12,
+                  bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+                ),
+                child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text("ወላጅ",
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      SizedBox(height: 8),
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: border,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Icon(Icons.family_restroom_rounded,
+                              color: accent, size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'አዲስ የቤተሰብ ትስስር ይፍጠሩ',
+                              style: GoogleFonts.notoSerifEthiopic(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'ወላጅ',
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       InkWell(
-                        onTap: () async {
-                          final result = await _showUserSelectionDialog(
-                              _allUsers, "ወላጅ ይምረጡ");
-                          if (result != null) {
-                            setModalState(() => selectedParent = result);
-                          }
-                        },
+                        onTap: isSubmitting
+                            ? null
+                            : () async {
+                                final result = await _showUserSelectionDialog(
+                                  _allUsers,
+                                  'ወላጅ ይምረጡ',
+                                );
+                                if (result != null) {
+                                  setModalState(() => selectedParent = result);
+                                }
+                              },
+                        borderRadius: BorderRadius.circular(12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 16),
+                              horizontal: 14, vertical: 14),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey),
-                            borderRadius: BorderRadius.circular(8),
+                            color: fieldBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: attemptedSubmit && selectedParent == null
+                                  ? danger
+                                  : border,
+                            ),
                           ),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(selectedParent?.name ?? "ወላጅ ይምረጡ..."),
-                              Icon(Icons.arrow_drop_down),
+                              Icon(Icons.person_outline_rounded,
+                                  size: 20, color: textSecondary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  selectedParent?.name ?? 'ወላጅ ይምረጡ...',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 13.5,
+                                    color: selectedParent != null
+                                        ? textPrimary
+                                        : textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Icon(Icons.keyboard_arrow_down_rounded,
+                                  color: textSecondary),
                             ],
                           ),
                         ),
                       ),
-                      if (selectedParent == null)
+                      if (attemptedSubmit && selectedParent == null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 8.0, left: 12.0),
-                          child: Text("እባክዎ ወላጅ ይምረጡ",
-                              style: TextStyle(
-                                  color: Colors.red.shade700, fontSize: 12)),
+                          padding: const EdgeInsets.only(top: 6, left: 4),
+                          child: Text(
+                            'እባክዎ ወላጅ ይምረጡ',
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: danger,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
-                      SizedBox(height: 24),
-                      Text("ተማሪ",
-                          style: TextStyle(fontWeight: FontWeight.bold)),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 16),
+                      Text(
+                        'ተማሪ',
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
                       InkWell(
-                        onTap: () async {
-                          final result = await _showUserSelectionDialog(
-                              _allUsers, "ተማሪ ይምረጡ");
-                          if (result != null) {
-                            setModalState(() => selectedStudent = result);
-                          }
-                        },
+                        onTap: isSubmitting
+                            ? null
+                            : () async {
+                                final result = await _showUserSelectionDialog(
+                                  _allUsers,
+                                  'ተማሪ ይምረጡ',
+                                );
+                                if (result != null) {
+                                  setModalState(() => selectedStudent = result);
+                                }
+                              },
+                        borderRadius: BorderRadius.circular(12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 16),
+                              horizontal: 14, vertical: 14),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey),
-                            borderRadius: BorderRadius.circular(8),
+                            color: fieldBg,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: attemptedSubmit && selectedStudent == null
+                                  ? danger
+                                  : border,
+                            ),
                           ),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(selectedStudent?.name ?? "ተማሪ ይምረጡ..."),
-                              Icon(Icons.arrow_drop_down),
+                              Icon(Icons.school_outlined,
+                                  size: 20, color: textSecondary),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  selectedStudent?.name ?? 'ተማሪ ይምረጡ...',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 13.5,
+                                    color: selectedStudent != null
+                                        ? textPrimary
+                                        : textSecondary,
+                                  ),
+                                ),
+                              ),
+                              Icon(Icons.keyboard_arrow_down_rounded,
+                                  color: textSecondary),
                             ],
                           ),
                         ),
                       ),
-                      if (selectedStudent == null)
+                      if (attemptedSubmit && selectedStudent == null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 8.0, left: 12.0),
-                          child: Text("እባክዎ ተማሪ ይምረጡ",
-                              style: TextStyle(
-                                  color: Colors.red.shade700, fontSize: 12)),
+                          padding: const EdgeInsets.only(top: 6, left: 4),
+                          child: Text(
+                            'እባክዎ ተማሪ ይምረጡ',
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: danger,
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => Navigator.of(sheetCtx).pop(),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: textPrimary,
+                                side: BorderSide(color: border),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: Text(
+                                'ተወው',
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton.icon(
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () async {
+                                      if (selectedParent == null ||
+                                          selectedStudent == null) {
+                                        setModalState(
+                                            () => attemptedSubmit = true);
+                                        return;
+                                      }
+                                      if (selectedParent!.id ==
+                                          selectedStudent!.id) {
+                                        AdminUxHelpers.showFeedback(
+                                          context,
+                                          message:
+                                              'ወላጅ እና ተማሪ አንድ ሰው መሆን አይችሉም።',
+                                          isError: true,
+                                        );
+                                        return;
+                                      }
+
+                                      setModalState(() => isSubmitting = true);
+                                      final result =
+                                          await FamilyService.createFamilyLink(
+                                        parentUserId: selectedParent!.id,
+                                        studentUserId: selectedStudent!.id,
+                                      );
+                                      if (!mounted) return;
+
+                                      final ok = result['success'] == true;
+                                      if (ok) {
+                                        Navigator.of(sheetCtx).pop();
+                                        AdminUxHelpers.showFeedback(
+                                          context,
+                                          message:
+                                              'የቤተሰብ ትስስር በተሳካ ሁኔታ ተፈጥሯል።',
+                                        );
+                                        _fetchInitialData();
+                                      } else {
+                                        setModalState(
+                                            () => isSubmitting = false);
+                                        AdminUxHelpers.showFeedback(
+                                          context,
+                                          message: result['message']
+                                                  ?.toString() ??
+                                              'ትስስሩን መፍጠር አልተሳካም።',
+                                          isError: true,
+                                        );
+                                      }
+                                    },
+                              icon: isSubmitting
+                                  ? SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: onAccent,
+                                      ),
+                                    )
+                                  : const Icon(Icons.link_rounded, size: 19),
+                              label: Text(
+                                isSubmitting ? 'በመፍጠር ላይ...' : 'ትስስር ፍጠር',
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: accent,
+                                foregroundColor: onAccent,
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                actions: [
-                  TextButton(
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.grey[700],
-                      ),
-                      onPressed: () => Navigator.pop(context),
-                      child: Text("ይቅር")),
-                  ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF012564),
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: () async {
-                        if (selectedParent == null || selectedStudent == null) {
-                          setModalState(() {});
-                          return;
-                        }
-
-                        if (selectedParent!.id == selectedStudent!.id) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text("ወላጅ እና ተማሪ አንድ ሰው መሆን አይችሉም።"),
-                              backgroundColor: Colors.red));
-                          return;
-                        }
-
-                        final result = await FamilyService.createFamilyLink(
-                            parentUserId: selectedParent!.id,
-                            studentUserId: selectedStudent!.id);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                              content: Text(result['message'] ?? '...')));
-                          if (result['success']) {
-                            Navigator.pop(context);
-                            _fetchInitialData();
-                          }
-                        }
-                      },
-                      child: Text("ትስስር ይፍጠሩ")),
-                ],
-              );
-            },
-          );
-        });
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<LinkUser?> _showUserSelectionDialog(
-      List<LinkUser> users, String title) {
+    List<LinkUser> users,
+    String title,
+  ) {
     return showDialog<LinkUser>(
       context: context,
       builder: (context) => _UserSearchDialog(allUsers: users, title: title),
@@ -210,64 +449,177 @@ class _ManageFamilyLinksScreenState extends State<ManageFamilyLinksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final bg = isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onAccent = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+
     return Scaffold(
-      appBar: AppBar(title: Text("የቤተሰብ ትስስሮችን ያቀናብሩ")),
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: IconThemeData(color: textPrimary),
+        title: Text(
+          'የቤተሰብ ትስስር አስተዳደር',
+          style: GoogleFonts.notoSerifEthiopic(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            color: textPrimary,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'አድስ',
+            onPressed: _fetchInitialData,
+            icon: Icon(Icons.refresh_rounded, color: textPrimary),
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: border),
+        ),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'manage-family-fab',
-        onPressed: _showAddLinkDialog,
-        icon: Icon(Iconsax.add),
-        label: Text("አዲስ ትስስር"),
+        onPressed: _showAddLinkSheet,
+        backgroundColor: accent,
+        foregroundColor: onAccent,
+        icon: const Icon(Icons.add_link_rounded),
+        label: Text(
+          'አዲስ ትስስር',
+          style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.w700),
+        ),
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: accent))
           : RefreshIndicator(
               onRefresh: _fetchInitialData,
-              child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 80),
-                itemCount: _links.length,
-                itemBuilder: (context, index) {
-                  final link = _links[index];
-                  return Card(
-                    margin:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    child: ListTile(
-                      leading: Icon(Iconsax.user_octagon,
-                          color: Theme.of(context).primaryColor),
-                      title: Text(link['parent_name'],
-                          style: GoogleFonts.notoSans(
-                              fontWeight: FontWeight.bold)),
-                      subtitle: Row(
-                        children: [
-                          Icon(Iconsax.arrow_right_2,
-                              size: 14, color: Colors.grey),
-                          SizedBox(width: 8),
-                          Expanded(
-                              child: Text(link['student_name'],
-                                  style: GoogleFonts.notoSansEthiopic())),
-                        ],
-                      ),
-                      trailing: IconButton(
-                        icon: Icon(Iconsax.trash, color: Colors.red.shade700),
-                        onPressed: () async {
-                          final result =
-                              await FamilyService.deleteFamilyLink(link['id']);
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                                content: Text(result['message'] ?? '...')));
-                            if (result['success']) _fetchInitialData();
-                          }
-                        },
+              color: accent,
+              child: _links.isEmpty
+                  ? ListView(
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.65,
+                          child: Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.family_restroom_rounded,
+                                  size: 48,
+                                  color: textSecondary,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'እስካሁን የተፈጠረ የቤተሰብ ትስስር የለም።',
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 14,
+                                    color: textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
+                          itemCount: _links.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final link = Map<String, dynamic>.from(
+                                _links[index] as Map);
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: cardBg,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: border),
+                              ),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6),
+                                leading: Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: accent.withValues(
+                                        alpha: isDark ? 0.16 : 0.10),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    Icons.family_restroom_rounded,
+                                    color: accent,
+                                    size: 21,
+                                  ),
+                                ),
+                                title: Text(
+                                  link['parent_name']?.toString() ?? 'ያልታወቀ',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14.5,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                subtitle: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.subdirectory_arrow_right_rounded,
+                                        size: 16,
+                                        color: textSecondary,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          link['student_name']?.toString() ??
+                                              'ያልታወቀ',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.notoSansEthiopic(
+                                            fontSize: 13,
+                                            color: textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                trailing: IconButton(
+                                  tooltip: 'ትስስር አስወግድ',
+                                  icon: Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: danger,
+                                  ),
+                                  onPressed: () => _handleDeleteLink(link),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  );
-                },
-              ),
             ),
     );
   }
 }
 
-// --- ለፍለጋ ዲያሎግ የተለየ መግብር ---
 class _UserSearchDialog extends StatefulWidget {
   final List<LinkUser> allUsers;
   final String title;
@@ -288,9 +640,9 @@ class _UserSearchDialogState extends State<_UserSearchDialog> {
     _searchController.addListener(() {
       final query = _searchController.text.toLowerCase();
       setState(() {
-        _filteredUsers = widget.allUsers.where((user) {
-          return user.name.toLowerCase().contains(query);
-        }).toList();
+        _filteredUsers = widget.allUsers
+            .where((user) => user.name.toLowerCase().contains(query))
+            .toList();
       });
     });
   }
@@ -303,8 +655,31 @@ class _UserSearchDialogState extends State<_UserSearchDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final fieldBg = isDark ? AppColors.darkSurface2 : AppColors.backgroundColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+
+    final maxListHeight = MediaQuery.of(context).size.height * 0.42;
+
     return AlertDialog(
-      title: Text(widget.title),
+      backgroundColor: cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: border),
+      ),
+      title: Text(
+        widget.title,
+        style: GoogleFonts.notoSerifEthiopic(
+          fontSize: 16.5,
+          fontWeight: FontWeight.w700,
+          color: textPrimary,
+        ),
+      ),
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
@@ -313,36 +688,84 @@ class _UserSearchDialogState extends State<_UserSearchDialog> {
             TextField(
               controller: _searchController,
               autofocus: true,
+              style: GoogleFonts.notoSansEthiopic(
+                fontSize: 13.5,
+                color: textPrimary,
+              ),
               decoration: InputDecoration(
-                hintText: "በስም ይፈልጉ...",
-                prefixIcon: Icon(Iconsax.search_normal_1),
+                hintText: 'በስም ይፈልጉ...',
+                hintStyle: GoogleFonts.notoSansEthiopic(
+                  fontSize: 13,
+                  color: textSecondary,
+                ),
+                prefixIcon: Icon(Icons.search_rounded, color: textSecondary),
+                filled: true,
+                fillColor: fieldBg,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: border),
+                ),
               ),
             ),
-            SizedBox(height: 16),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _filteredUsers.length,
-                itemBuilder: (context, index) {
-                  final user = _filteredUsers[index];
-                  return ListTile(
-                    title: Text(user.name),
-                    onTap: () {
-                      Navigator.of(context).pop(user);
-                    },
-                  );
-                },
-              ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxListHeight),
+              child: _filteredUsers.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        'ምንም አባል አልተገኘም።',
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13,
+                          color: textSecondary,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _filteredUsers.length,
+                      separatorBuilder: (_, __) =>
+                          Divider(height: 1, color: border),
+                      itemBuilder: (context, index) {
+                        final user = _filteredUsers[index];
+                        return ListTile(
+                          dense: true,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 6),
+                          title: Text(
+                            user.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 13.5,
+                              color: textPrimary,
+                            ),
+                          ),
+                          onTap: () => Navigator.of(context).pop(user),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
       ),
       actions: [
         TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Colors.grey[700],
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(
+            'ተወው',
+            style: GoogleFonts.notoSansEthiopic(
+              fontWeight: FontWeight.w600,
+              color: textSecondary,
             ),
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text("ይቅር")),
+          ),
+        ),
       ],
     );
   }

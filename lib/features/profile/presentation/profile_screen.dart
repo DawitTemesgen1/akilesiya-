@@ -1,10 +1,11 @@
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/features/grades/data/grade_service.dart';
+import 'package:amde_haymanot_abalat_guday/features/home/presentation/home_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/profile/presentation/upload_avatar_screen.dart';
 import 'package:flutter/material.dart';
 import 'dart:developer' as developer;
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -21,12 +22,12 @@ import 'package:amde_haymanot_abalat_guday/features/profile/presentation/edit_pr
 
 import 'package:amde_haymanot_abalat_guday/features/profile/presentation/user_attendance_history.dart';
 
-// --- EXACT COLOR PALETTE FROM ORIGINAL SCREENSHOTS ---
-const Color kPrimaryColor = Color(0xFF050511); // The "Blueish" Dark Black
-const Color kCardColor = Color(0xFF151522); // The matching card color
-const Color kGoldColor = Color(0xFFFFC107); // Amber/Gold
-const Color kRedError = Color(0xFFE53935);
-const Color kTextGrey = Colors.white54;
+// Backwards-compatible aliases mapped to AppColors (used by legacy admin screens)
+const Color kPrimaryColor = AppColors.primaryColor;
+const Color kCardColor = AppColors.darkSurface;
+const Color kGoldColor = AppColors.accentColor;
+const Color kRedError = AppColors.dangerLight;
+const Color kTextGrey = AppColors.textDarkSecondary;
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -112,13 +113,22 @@ class _ProfileScreenState extends State<ProfileScreen>
     final l10n = AppLocalizations.of(context)!;
     final profile = userProvider.userProfile;
 
-    // Theme colors
-    final bgColor = themeProvider.getBackgroundColor(context);
-    final surfaceColor = themeProvider.getSurfaceColor(context);
-    final primaryColor = themeProvider.getPrimaryColor(context);
-    final textColor = themeProvider.getOnSurfaceColor(context);
-    final subtleText = themeProvider.getSubtleTextColor(context);
+    // Theme colors (Lalibela Rock Light / Monolith Slate Dark)
     final isDark = themeProvider.isDarkMode(context);
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final surfaceColor =
+        isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final primaryColor =
+        isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onPrimaryColor =
+        isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final borderColor =
+        isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final textColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final subtleText =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
 
     if (userProvider.isLoading || profile == null) {
       return Scaffold(
@@ -140,113 +150,223 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     return Scaffold(
       backgroundColor: bgColor,
-      // Drawer removed - already provided by parent HomeScreen
       appBar: AppBar(
-        title: const Text(""), // Empty title
+        title: const Text(''),
         backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.sort,
-              color: primaryColor, size: 28), // Hamburger style
-          onPressed: () => Scaffold.of(context).openDrawer(),
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: surfaceColor,
+                side: BorderSide(color: borderColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                fixedSize: const Size(38, 38),
+              ),
+              icon: Icon(Icons.menu_rounded, color: textColor, size: 20),
+              onPressed: () => HomeScreen.openDrawer(context),
+            ),
+          ),
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              isDark ? Iconsax.sun_1 : Iconsax.moon,
-              color: primaryColor,
-              size: 24,
-            ),
-            tooltip: 'Toggle Theme',
-            onPressed: () => themeProvider.toggleTheme(),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refreshAllData,
-        color: primaryColor,
-        child: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) {
-            return [
-              // 1. The Header (Avatar, Name) - Scrolled freely
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _buildHeader(l10n, profile, userProvider.avatarUrl,
-                      primaryColor, surfaceColor, textColor, subtleText),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor:
+                    isDark ? AppColors.darkPrimarySoft : AppColors.primarySoft,
+                side: BorderSide(color: borderColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
                 ),
+                fixedSize: const Size(38, 38),
               ),
-              // 2. The Pins (TabBar) - Correctly Pinned
-              SliverAppBar(
-                backgroundColor: bgColor,
-                automaticallyImplyLeading: false,
-                pinned: true,
-                primary: false,
-                toolbarHeight: 0,
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(75),
-                  child: Container(
-                    color: bgColor,
-                    width: double.infinity,
-                    alignment: Alignment
-                        .centerLeft, // Align tabs to left like screenshot? Or center? Screenshot shows centered.
-                    child: TabBar(
-                      controller: _tabController,
-                      isScrollable: true,
-                      labelColor: primaryColor,
-                      unselectedLabelColor: subtleText,
-                      indicatorColor: primaryColor,
-                      indicatorWeight: 3,
-                      indicatorSize: TabBarIndicatorSize
-                          .label, // Matches screenshot small underline
-                      labelStyle: GoogleFonts.notoSansEthiopic(
-                          fontWeight: FontWeight.bold, fontSize: 13),
-                      tabs: [
-                        Tab(
-                            text: l10n.profileTabStatus,
-                            icon: const Icon(Iconsax.chart_2,
-                                size: 20)), // Matches 'Status' bar chart
-                        Tab(
-                            text: l10n.profileTabPersonal,
-                            icon: const Icon(Iconsax.user, size: 20)),
-                        Tab(
-                            text: l10n.profileTabSpiritual,
-                            icon: const Icon(Iconsax.teacher, size: 20)),
-                        Tab(
-                            text: l10n.profileTabEducation,
-                            icon: const Icon(Iconsax.book, size: 20)),
-                      ],
-                    ),
-                  ),
-                ),
+              icon: Icon(
+                Icons.edit_outlined,
+                color: primaryColor,
+                size: 19,
               ),
-            ];
-          },
-          body: TabBarView(
-            controller: _tabController,
-            children: [
-              _buildStatusTab(l10n, profile, primaryColor, surfaceColor,
-                  textColor, subtleText, isDark),
-              _buildPersonalTab(l10n, profile, profileConfig, primaryColor,
-                  surfaceColor, textColor, subtleText, isDark),
-              _buildSpiritualTab(l10n, profile, profileConfig, primaryColor,
-                  surfaceColor, textColor, subtleText, isDark),
-              _buildEducationTab(l10n, profile, profileConfig, primaryColor,
-                  surfaceColor, textColor, subtleText, isDark),
-            ],
-          ),
-        ),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => showModalBottomSheet(
+              tooltip: 'መገለጫ አስተካክል',
+              onPressed: () => showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
-                builder: (c) => const UserEditProfileScreen())
-            .then((_) => _refreshAllData()),
-        backgroundColor: primaryColor,
-        child: Icon(Icons.edit, color: isDark ? Colors.black : Colors.white),
+                builder: (c) => const UserEditProfileScreen(),
+              ).then((_) => _refreshAllData()),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: surfaceColor,
+                side: BorderSide(color: borderColor),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                fixedSize: const Size(38, 38),
+              ),
+              icon: Icon(
+                isDark
+                    ? Icons.light_mode_outlined
+                    : Icons.dark_mode_outlined,
+                color: subtleText,
+                size: 19,
+              ),
+              tooltip: isDark ? 'ብርሃን ገጽታ' : 'ጨለማ ገጽታ',
+              onPressed: () => themeProvider.toggleTheme(),
+            ),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: RefreshIndicator(
+            onRefresh: _refreshAllData,
+            color: primaryColor,
+            backgroundColor: surfaceColor,
+            child: NestedScrollView(
+              headerSliverBuilder: (context, innerBoxIsScrolled) {
+                return [
+                  // 1. The Header (Avatar, Name) - Scrolled freely
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _buildHeader(
+                        l10n,
+                        profile,
+                        userProvider.avatarUrl,
+                        primaryColor,
+                        onPrimaryColor,
+                        surfaceColor,
+                        textColor,
+                        subtleText,
+                        isDark,
+                      ),
+                    ),
+                  ),
+                  // 2. The Pins (TabBar) - Correctly Pinned
+                  SliverAppBar(
+                    backgroundColor: bgColor,
+                    surfaceTintColor: Colors.transparent,
+                    automaticallyImplyLeading: false,
+                    pinned: true,
+                    primary: false,
+                    toolbarHeight: 0,
+                    bottom: PreferredSize(
+                      preferredSize: const Size.fromHeight(64),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          border: Border(
+                            bottom: BorderSide(color: borderColor, width: 1),
+                          ),
+                        ),
+                        width: double.infinity,
+                        child: TabBar(
+                          controller: _tabController,
+                          isScrollable: false,
+                          tabAlignment: TabAlignment.fill,
+                          labelPadding:
+                              const EdgeInsets.symmetric(horizontal: 4),
+                          dividerColor: Colors.transparent,
+                          labelColor: primaryColor,
+                          unselectedLabelColor: subtleText,
+                          indicatorColor: primaryColor,
+                          indicatorWeight: 2.5,
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          labelStyle: GoogleFonts.notoSansEthiopic(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                          ),
+                          unselectedLabelStyle: GoogleFonts.notoSansEthiopic(
+                            fontWeight: FontWeight.w500,
+                            fontSize: 11.5,
+                          ),
+                          tabs: [
+                            Tab(
+                              height: 60,
+                              iconMargin: const EdgeInsets.only(bottom: 4),
+                              icon: const Icon(
+                                Icons.bar_chart_rounded,
+                                size: 18,
+                              ),
+                              child: Text(
+                                l10n.profileTabStatus,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Tab(
+                              height: 60,
+                              iconMargin: const EdgeInsets.only(bottom: 4),
+                              icon: const Icon(
+                                Icons.person_outline_rounded,
+                                size: 18,
+                              ),
+                              child: Text(
+                                l10n.profileTabPersonal,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Tab(
+                              height: 60,
+                              iconMargin: const EdgeInsets.only(bottom: 4),
+                              icon: const Icon(
+                                Icons.auto_stories_outlined,
+                                size: 18,
+                              ),
+                              child: Text(
+                                l10n.profileTabSpiritual,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Tab(
+                              height: 60,
+                              iconMargin: const EdgeInsets.only(bottom: 4),
+                              icon: const Icon(
+                                Icons.school_outlined,
+                                size: 18,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  l10n.profileTabEducation,
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ];
+              },
+              body: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildStatusTab(l10n, profile, primaryColor, surfaceColor,
+                      textColor, subtleText, isDark),
+                  _buildPersonalTab(l10n, profile, profileConfig, primaryColor,
+                      surfaceColor, textColor, subtleText, isDark),
+                  _buildSpiritualTab(l10n, profile, profileConfig, primaryColor,
+                      surfaceColor, textColor, subtleText, isDark),
+                  _buildEducationTab(l10n, profile, profileConfig, primaryColor,
+                      surfaceColor, textColor, subtleText, isDark),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -256,88 +376,129 @@ class _ProfileScreenState extends State<ProfileScreen>
       Map<String, dynamic> profile,
       String? avatarUrl,
       Color primaryColor,
+      Color onPrimaryColor,
       Color surfaceColor,
       Color textColor,
-      Color subtleText) {
-    return Column(
-      children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            // Outer Ring
-            Container(
-              width: 110,
-              height: 110,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                    color: primaryColor.withValues(alpha: 0.3), width: 1),
-                boxShadow: [
-                  BoxShadow(
-                      color: primaryColor.withValues(alpha: 0.1),
-                      blurRadius: 20)
-                ],
-              ),
-            ),
-            // Avatar
-            CircleAvatar(
-              radius: 48,
-              backgroundColor: surfaceColor,
-              backgroundImage: (avatarUrl != null)
-                  ? CachedNetworkImageProvider(avatarUrl)
-                  : null,
-              child: (avatarUrl == null)
-                  ? Text((profile['full_name'] ?? 'U')[0].toUpperCase(),
-                      style: GoogleFonts.poppins(
-                          fontSize: 36, color: primaryColor))
-                  : null,
-            ),
-            // Camera
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: GestureDetector(
-                onTap: _pickAndUploadImage,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                      color: primaryColor, shape: BoxShape.circle),
-                  child: const Icon(Icons.camera_alt,
-                      color: Colors.black, size: 16),
+      Color subtleText,
+      bool isDark) {
+    final gold = isDark ? AppColors.accentDark : AppColors.accentColor;
+    final fullName = (profile['full_name']?.toString().trim() ?? '');
+    final initial =
+        fullName.isNotEmpty ? fullName.characters.first.toUpperCase() : 'አ';
+    final primarySoft =
+        isDark ? AppColors.darkPrimarySoft : AppColors.primarySoft;
+
+    final hasAvatar = avatarUrl != null && avatarUrl.trim().isNotEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Column(
+        children: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              // Outer Ring
+              Container(
+                width: 108,
+                height: 108,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: gold.withValues(alpha: 0.65),
+                    width: 1.5,
+                  ),
                 ),
               ),
+              // Avatar
+              CircleAvatar(
+                radius: 47,
+                backgroundColor: surfaceColor,
+                backgroundImage: hasAvatar
+                    ? CachedNetworkImageProvider(avatarUrl)
+                    : null,
+                child: !hasAvatar
+                    ? Text(
+                        initial,
+                        style: GoogleFonts.notoSerifEthiopic(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w700,
+                          color: primaryColor,
+                        ),
+                      )
+                    : null,
+              ),
+              // Camera Button
+              Positioned(
+                bottom: 2,
+                right: 2,
+                child: GestureDetector(
+                  onTap: _pickAndUploadImage,
+                  child: Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: primaryColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.darkBackground
+                            : AppColors.backgroundColor,
+                        width: 2,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.photo_camera_rounded,
+                      color: onPrimaryColor,
+                      size: 15,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            fullName.isNotEmpty ? fullName : l10n.profileNoName,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.notoSerifEthiopic(
+              color: textColor,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
             ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(profile['full_name'] ?? l10n.profileNoName,
-            style: GoogleFonts.notoSansEthiopic(
-                color: textColor, fontSize: 20, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 6),
-        if ((profile['member_id']?.toString() ?? '').isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: primaryColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: primaryColor.withValues(alpha: 0.3)),
-            ),
-            child: Text(
-              profile['member_id'].toString(),
-              style: GoogleFonts.poppins(
-                color: primaryColor,
+          ),
+          const SizedBox(height: 8),
+          if ((profile['member_id']?.toString() ?? '').isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+              decoration: BoxDecoration(
+                color: primarySoft,
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(
+                  color: primaryColor.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Text(
+                profile['member_id'].toString(),
+                style: TextStyle(
+                  fontFamily: 'monospace',
+                  color: primaryColor,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            )
+          else
+            Text(
+              profile['email']?.toString() ?? '',
+              style: GoogleFonts.notoSansEthiopic(
+                color: subtleText,
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.5,
               ),
             ),
-          )
-        else
-          Text(
-            profile['email'] ?? '',
-            style: GoogleFonts.poppins(color: subtleText, fontSize: 13),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -351,14 +512,18 @@ class _ProfileScreenState extends State<ProfileScreen>
       Color textColor,
       Color subtleText,
       bool isDark) {
-    // Determine status based on service_status
     final status =
         profile['service_status']?.toString().toLowerCase() ?? 'inactive';
     final isActive = status == 'active';
     final isOnBreak = status == 'onbreak';
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final successColor = isDark ? AppColors.successDark : AppColors.successLight;
+    final warningColor = isDark ? AppColors.warningDark : AppColors.warningLight;
+    final dangerColor = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+    final goldColor = isDark ? AppColors.accentDark : AppColors.accentColor;
 
     return ListView(
-      primary: false, // Fix ScrollController conflict
+      primary: false,
       key: const PageStorageKey('status_tab'),
       padding: const EdgeInsets.all(16),
       children: [
@@ -366,53 +531,64 @@ class _ProfileScreenState extends State<ProfileScreen>
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(16),
-              border:
-                  Border.all(color: isDark ? Colors.white10 : Colors.black12)),
+            color: surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor),
+          ),
           child: Column(
             children: [
-              Text(l10n.profileServiceStatus,
-                  style: GoogleFonts.notoSansEthiopic(
-                      color: textColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold)),
-              const SizedBox(height: 20),
+              Text(
+                l10n.profileServiceStatus,
+                style: GoogleFonts.notoSansEthiopic(
+                  color: textColor,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 18),
               if (isActive)
-                const Icon(Icons.check_circle, color: Colors.green, size: 40)
+                Icon(Icons.check_circle_rounded, color: successColor, size: 42)
               else if (isOnBreak)
-                const Icon(Icons.pause_circle_filled,
-                    color: Colors.orange, size: 40)
+                Icon(Icons.pause_circle_rounded, color: warningColor, size: 42)
               else
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: kRedError, width: 2)),
-                  child: const Icon(Icons.close, color: kRedError, size: 30),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: dangerColor, width: 2),
+                  ),
+                  child: Icon(Icons.close_rounded, color: dangerColor, size: 28),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Text(
-                  isActive
-                      ? (profile['service_sector']?.toString() ??
-                          l10n.profileStatusActive)
-                      : (isOnBreak
-                          ? l10n.profileStatusOnBreak
-                          : l10n.profileStatusInactive),
-                  style: GoogleFonts.notoSansEthiopic(
-                      color: isActive
-                          ? Colors.green
-                          : (isOnBreak ? Colors.orange : kRedError),
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(l10n.profileStatusManagedByAdmin,
-                  style: GoogleFonts.notoSansEthiopic(
-                      color: subtleText, fontSize: 12)),
+                isActive
+                    ? (profile['service_sector']?.toString() ??
+                        l10n.profileStatusActive)
+                    : (isOnBreak
+                        ? l10n.profileStatusOnBreak
+                        : l10n.profileStatusInactive),
+                textAlign: TextAlign.center,
+                style: GoogleFonts.notoSansEthiopic(
+                  color: isActive
+                      ? successColor
+                      : (isOnBreak ? warningColor : dangerColor),
+                  fontSize: 17.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.profileStatusManagedByAdmin,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.notoSansEthiopic(
+                  color: subtleText,
+                  fontSize: 12,
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         // Attendance Card
         FutureBuilder<dynamic>(
@@ -440,7 +616,6 @@ class _ProfileScreenState extends State<ProfileScreen>
 
             return GestureDetector(
               onTap: () {
-                // Navigate to user attendance history screen
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -451,22 +626,32 @@ class _ProfileScreenState extends State<ProfileScreen>
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                        color: isDark ? Colors.white10 : Colors.black12)),
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderColor),
+                ),
                 child: Column(
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(l10n.profileAttendanceSummary,
+                        Expanded(
+                          child: Text(
+                            l10n.profileAttendanceSummary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.notoSansEthiopic(
-                                color: textColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16)),
-                        Icon(Icons.arrow_forward_ios,
-                            color: subtleText, size: 14)
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15.5,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: subtleText,
+                          size: 20,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -474,67 +659,98 @@ class _ProfileScreenState extends State<ProfileScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         CircularPercentIndicator(
-                          radius: 45,
-                          lineWidth: 8,
+                          radius: 44,
+                          lineWidth: 7.5,
                           percent: percent.clamp(0.0, 1.0),
-                          center: Text("${(percent * 100).toInt()}%",
-                              style: TextStyle(
-                                  color: textColor,
-                                  fontWeight: FontWeight.bold)),
+                          center: Text(
+                            '${(percent * 100).toInt()}%',
+                            style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
                           progressColor: primaryColor,
-                          backgroundColor: const Color(0xFF252535),
+                          backgroundColor: isDark
+                              ? AppColors.darkSurface2
+                              : AppColors.surfaceMuted,
                           circularStrokeCap: CircularStrokeCap.round,
                         ),
-                        const SizedBox(width: 30),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _legendRow(
-                                Icons.person,
-                                "${l10n.profilePresent}: $present",
-                                Colors.green,
-                                subtleText),
-                            const SizedBox(height: 10),
-                            _legendRow(
-                                Icons.person_off,
-                                "${l10n.profileAbsent}: $absent",
-                                kRedError,
-                                subtleText),
-                            const SizedBox(height: 10),
-                            _legendRow(
-                                Icons.calendar_today,
-                                "${l10n.profileOnLeave}: 0",
-                                kGoldColor,
-                                subtleText),
-                          ],
-                        )
+                        const SizedBox(width: 22),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _legendRow(
+                                Icons.check_circle_outline_rounded,
+                                '${l10n.profilePresent}: $present',
+                                successColor,
+                                subtleText,
+                              ),
+                              const SizedBox(height: 10),
+                              _legendRow(
+                                Icons.cancel_outlined,
+                                '${l10n.profileAbsent}: $absent',
+                                dangerColor,
+                                subtleText,
+                              ),
+                              const SizedBox(height: 10),
+                              _legendRow(
+                                Icons.event_note_rounded,
+                                '${l10n.profileOnLeave}: 0',
+                                goldColor,
+                                subtleText,
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    Text(l10n.profileClickToSeeHistory,
-                        style: GoogleFonts.notoSansEthiopic(
-                            color: primaryColor, fontSize: 12)),
+                    const SizedBox(height: 18),
+                    Text(
+                      l10n.profileClickToSeeHistory,
+                      style: GoogleFonts.notoSansEthiopic(
+                        color: primaryColor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         _buildReadingHistoryCard(
-            l10n, primaryColor, surfaceColor, textColor, subtleText),
+          l10n,
+          primaryColor,
+          surfaceColor,
+          textColor,
+          subtleText,
+          isDark,
+        ),
         const SizedBox(height: 80),
       ],
     );
   }
 
   Widget _legendRow(IconData icon, String text, Color color, Color textColor) {
-    return Row(children: [
-      Icon(icon, color: color, size: 16),
-      const SizedBox(width: 8),
-      Text(text,
-          style: GoogleFonts.notoSansEthiopic(color: textColor, fontSize: 13))
-    ]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: color, size: 17),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.notoSansEthiopic(color: textColor, fontSize: 13),
+          ),
+        ),
+      ],
+    );
   }
 
   // --- LIST TABS ---
@@ -554,46 +770,46 @@ class _ProfileScreenState extends State<ProfileScreen>
     // Standard fields (aligned with complete 21-field registration ledger)
     final standardFields = [
       {
-        'icon': Iconsax.personalcard,
-        'label': 'የአባል መለያ ቁጥር (Member ID)',
+        'icon': Icons.badge_outlined,
+        'label': 'የአባል መለያ ቁጥር',
         'key': 'member_id'
       },
-      {'icon': Iconsax.award, 'label': 'ማዕረግ', 'key': 'title_maereg'},
+      {'icon': Icons.workspace_premium_outlined, 'label': 'ማዕረግ', 'key': 'title_maereg'},
       {
-        'icon': Iconsax.heart,
+        'icon': Icons.favorite_outline_rounded,
         'label': l10n.profileChristianName,
         'key': 'christian_name'
       },
-      {'icon': Icons.male, 'label': l10n.profileGender, 'key': 'gender'},
+      {'icon': Icons.wc_rounded, 'label': l10n.profileGender, 'key': 'gender'},
       {
-        'icon': Icons.date_range_outlined,
+        'icon': Icons.cake_outlined,
         'label': l10n.profileDob,
         'key': 'dob'
       },
-      {'icon': Iconsax.global, 'label': 'ዜግነት', 'key': 'nationality'},
+      {'icon': Icons.public_rounded, 'label': 'ዜግነት', 'key': 'nationality'},
       {
-        'icon': Iconsax.call,
-        'label': 'ዋና ስልክ ቁጥር (Phone 1)',
+        'icon': Icons.phone_outlined,
+        'label': 'ዋና ስልክ ቁጥር',
         'key': 'phone_number'
       },
       {
-        'icon': Iconsax.call_add,
-        'label': 'ሁለተኛ ስልክ ቁጥር (Phone 2)',
+        'icon': Icons.add_call,
+        'label': 'ሁለተኛ ስልክ ቁጥር',
         'key': 'phone_number_2'
       },
       {
-        'icon': Iconsax.building,
-        'label': 'የመኖሪያ አድራሻ — ከተማ (Ketema)',
+        'icon': Icons.location_city_rounded,
+        'label': 'የመኖሪያ ከተማ',
         'key': 'address_ketema'
       },
       {
-        'icon': Iconsax.map_1,
-        'label': 'የመኖሪያ አድራሻ — ሰፈር (Sefer)',
+        'icon': Icons.map_outlined,
+        'label': 'የመኖሪያ ሰፈር',
         'key': 'address_sefer'
       },
       {
-        'icon': Iconsax.home_2,
-        'label': 'የመኖሪያ አድራሻ — የቤት ቁጥር (House No.)',
+        'icon': Icons.home_outlined,
+        'label': 'የቤት ቁጥር',
         'key': 'address_yebet_kutir'
       },
       {
@@ -602,26 +818,26 @@ class _ProfileScreenState extends State<ProfileScreen>
         'key': 'telegram_username'
       },
       {
-        'icon': Iconsax.shield_tick,
+        'icon': Icons.health_and_safety_outlined,
         'label': 'የአደጋ ጊዜ ተጠሪ (ስም)',
         'key': 'emergency_contact_name'
       },
       {
-        'icon': Iconsax.call_outgoing,
+        'icon': Icons.phone_forwarded_outlined,
         'label': 'የአደጋ ጊዜ ተጠሪ (ስልክ)',
         'key': 'emergency_contact_phone'
       },
       {
-        'icon': Iconsax.people,
+        'icon': Icons.groups_outlined,
         'label': 'የአደጋ ጊዜ ተጠሪ (ዝምድና)',
         'key': 'emergency_contact_relation'
       },
       {
-        'icon': Iconsax.user_square,
+        'icon': Icons.person_outline_rounded,
         'label': l10n.profileMotherName,
         'key': 'mother_name'
       },
-      {'icon': Icons.cake_outlined, 'label': l10n.profileAge, 'key': 'age'},
+      {'icon': Icons.calendar_month_outlined, 'label': l10n.profileAge, 'key': 'age'},
     ];
 
     for (var field in standardFields) {
@@ -664,10 +880,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       children: [
         Container(
           decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(16),
-              border:
-                  Border.all(color: isDark ? Colors.white10 : Colors.black12)),
+            color: surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? AppColors.darkBorder : AppColors.borderColor,
+            ),
+          ),
           child: Column(children: rows),
         ),
         const SizedBox(height: 80),
@@ -686,17 +904,17 @@ class _ProfileScreenState extends State<ProfileScreen>
       bool isDark) {
     List<Widget> rows = [];
 
-    rows.add(_buildDetailRow(Iconsax.card_tick, 'የአባልነት አይነት',
+    rows.add(_buildDetailRow(Icons.verified_user_outlined, 'የአባልነት አይነት',
         profile['membership_type'], primaryColor, subtleText, textColor));
     rows.add(_buildDivider());
 
     rows.add(_buildDetailRow(
-        Iconsax.people, 'ትውልድ', profile['tiwlid'], primaryColor, subtleText, textColor));
+        Icons.groups_outlined, 'ትውልድ', profile['tiwlid'], primaryColor, subtleText, textColor));
     rows.add(_buildDivider());
 
     if (profileConfig.isWidgetVisible('confession_father_name')) {
       rows.add(_buildDetailRow(
-          Iconsax.user_square,
+          Icons.person_pin_outlined,
           l10n.profileConfessionFather,
           profile['confession_father_name'],
           primaryColor,
@@ -704,7 +922,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           textColor));
       rows.add(_buildDivider());
       rows.add(_buildDetailRow(
-          Iconsax.call_calling,
+          Icons.phone_in_talk_outlined,
           'የንስሐ አባት ስልክ',
           profile['confession_father_phone'],
           primaryColor,
@@ -712,7 +930,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           textColor));
       rows.add(_buildDivider());
       rows.add(_buildDetailRow(
-          Iconsax.bank,
+          Icons.church_outlined,
           'የንስሐ አባት ደብር',
           profile['confession_father_debir'],
           primaryColor,
@@ -722,7 +940,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
 
     rows.add(_buildDetailRow(
-        Iconsax.book,
+        Icons.auto_stories_outlined,
         'መንፈሳዊ ትምህርት ደረጃ',
         profile['spiritual_education_level'],
         primaryColor,
@@ -731,7 +949,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     rows.add(_buildDivider());
 
     rows.add(_buildDetailRow(
-        Iconsax.book_1,
+        Icons.school_outlined,
         'ዓለማዊ ትምህርት ደረጃ',
         profile['academic_level'],
         primaryColor,
@@ -740,7 +958,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     rows.add(_buildDivider());
 
     rows.add(_buildDetailRow(
-        Iconsax.teacher,
+        Icons.menu_book_rounded,
         'የአብነት ትምህርት',
         profile['abinet_education'],
         primaryColor,
@@ -749,7 +967,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     rows.add(_buildDivider());
 
     rows.add(_buildDetailRow(
-        Iconsax.calendar_1,
+        Icons.calendar_today_rounded,
         'ሰ.ት.ቤት የጀመሩበት ጊዜ',
         profile['sunday_school_start_year'],
         primaryColor,
@@ -758,32 +976,32 @@ class _ProfileScreenState extends State<ProfileScreen>
     rows.add(_buildDivider());
 
     if (profileConfig.isWidgetVisible('spiritual_class')) {
-      rows.add(_buildDetailRow(Iconsax.teacher, l10n.profileSpiritualClass,
+      rows.add(_buildDetailRow(Icons.class_outlined, l10n.profileSpiritualClass,
           profile['spiritual_class'], primaryColor, subtleText, textColor));
     }
 
     if (profileConfig.isWidgetVisible('kifil')) {
       if (rows.isNotEmpty) rows.add(_buildDivider());
-      rows.add(_buildDetailRow(Iconsax.category, 'የሚያገለግሉበት ክፍል',
+      rows.add(_buildDetailRow(Icons.grid_view_rounded, 'የሚያገለግሉበት ክፍል',
           profile['kifil'], primaryColor, subtleText, textColor));
     }
 
     rows.add(_buildDivider());
-    rows.add(_buildDetailRow(Iconsax.hierarchy, 'ንዑስ የሆኑበት ክፍል',
+    rows.add(_buildDetailRow(Icons.account_tree_outlined, 'ንዑስ የሆኑበት ክፍል',
         profile['sub_department'], primaryColor, subtleText, textColor));
     rows.add(_buildDivider());
     rows.add(_buildDetailRow(
-        Iconsax.star,
+        Icons.star_outline_rounded,
         'ሊያገለግሉበት የሚፈልጉት ክፍል',
         profile['desired_service_department'],
         primaryColor,
         subtleText,
         textColor));
     rows.add(_buildDivider());
-    rows.add(_buildDetailRow(Iconsax.magic_star, 'ተሰጥኦ', profile['talent'],
+    rows.add(_buildDetailRow(Icons.auto_awesome_outlined, 'ተሰጥኦ', profile['talent'],
         primaryColor, subtleText, textColor));
     rows.add(_buildDivider());
-    rows.add(_buildDetailRow(Iconsax.flag, 'የወደፊት አላማ', profile['future_goal'],
+    rows.add(_buildDetailRow(Icons.flag_outlined, 'የወደፊት አላማ', profile['future_goal'],
         primaryColor, subtleText, textColor));
 
     // Add custom fields from config
@@ -812,10 +1030,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       children: [
         Container(
           decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(16),
-              border:
-                  Border.all(color: isDark ? Colors.white10 : Colors.black12)),
+            color: surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? AppColors.darkBorder : AppColors.borderColor,
+            ),
+          ),
           child: Column(children: rows),
         ),
         const SizedBox(height: 80),
@@ -1066,12 +1286,16 @@ class _ProfileScreenState extends State<ProfileScreen>
               return Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white10)),
+                  color: surfaceColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color:
+                        isDark ? AppColors.darkBorder : AppColors.borderColor,
+                  ),
+                ),
                 child: Column(
                   children: [
-                    Icon(Iconsax.book, size: 40, color: subtleText),
+                    Icon(Icons.menu_book_rounded, size: 38, color: subtleText),
                     const SizedBox(height: 10),
                     Text(
                       hasError
@@ -1111,24 +1335,27 @@ class _ProfileScreenState extends State<ProfileScreen>
         const SizedBox(height: 20),
         Container(
           decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white10)),
+            color: surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? AppColors.darkBorder : AppColors.borderColor,
+            ),
+          ),
           child: Column(
             children: [
               _buildDetailRow(
-                  Iconsax.ruler,
+                  Icons.school_outlined,
                   l10n.profileAcademicLevel,
                   profile['academic_level'],
                   primaryColor,
                   subtleText,
                   textColor),
               _buildDivider(),
-              _buildDetailRow(Iconsax.user_tick, l10n.profileParentName,
+              _buildDetailRow(Icons.person_outline_rounded, l10n.profileParentName,
                   profile['parent_name'], primaryColor, subtleText, textColor),
               _buildDivider(),
               _buildDetailRow(
-                  Iconsax.call,
+                  Icons.phone_outlined,
                   l10n.profileParentPhone,
                   profile['parent_phone_number'],
                   primaryColor,
@@ -1237,7 +1464,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             decoration: BoxDecoration(
                 color: primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8)),
-            child: Icon(Iconsax.book_1, color: primaryColor, size: 20),
+            child: Icon(Icons.menu_book_rounded, color: primaryColor, size: 20),
           ),
           title: Text(
             c['course_name']?.toString() ?? '-',
@@ -1370,49 +1597,89 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildDetailRow(IconData icon, String label, dynamic value,
       Color primaryColor, Color subtleText, Color textColor,
       {bool isGold = false}) {
+    final displayValue = (value == null || value.toString().trim().isEmpty)
+        ? '—'
+        : value.toString();
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: primaryColor.withValues(alpha: 0.3))),
+              borderRadius: BorderRadius.circular(9),
+              color: primaryColor.withValues(alpha: 0.08),
+              border: Border.all(color: primaryColor.withValues(alpha: 0.2)),
+            ),
             child: Icon(icon, color: primaryColor, size: 18),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 14),
           Expanded(
-              child: Text(label,
-                  style: GoogleFonts.notoSansEthiopic(
-                      color: subtleText, fontSize: 13))),
-          Text(value?.toString() ?? '-',
+            flex: 5,
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.notoSansEthiopic(
-                  color: isGold ? primaryColor : textColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15)),
+                color: subtleText,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            flex: 5,
+            child: Text(
+              displayValue,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.notoSansEthiopic(
+                color: isGold ? primaryColor : textColor,
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildDivider() {
+    final isDark = context.read<ThemeProvider>().isDarkMode(context);
     return Divider(
-        height: 1,
-        thickness: 1,
-        color: Colors.white.withValues(alpha: 0.05),
-        indent: 16,
-        endIndent: 16);
+      height: 1,
+      thickness: 1,
+      color: isDark ? AppColors.darkBorder : AppColors.borderColor,
+      indent: 16,
+      endIndent: 16,
+    );
   }
 
-  Widget _buildReadingHistoryCard(AppLocalizations l10n, Color primaryColor,
-      Color surfaceColor, Color textColor, Color subtleText) {
+  Widget _buildReadingHistoryCard(
+    AppLocalizations l10n,
+    Color primaryColor,
+    Color surfaceColor,
+    Color textColor,
+    Color subtleText,
+    bool isDark,
+  ) {
+    final borderColor = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final onPrimary = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final mutedTrack = isDark ? AppColors.darkSurface2 : AppColors.surfaceMuted;
+
     return FutureBuilder<dynamic>(
       future: _booksFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-              height: 100, child: Center(child: CircularProgressIndicator()));
+          return SizedBox(
+            height: 100,
+            child: Center(
+              child: CircularProgressIndicator(color: primaryColor),
+            ),
+          );
         }
 
         final data = snapshot.data;
@@ -1435,35 +1702,57 @@ class _ProfileScreenState extends State<ProfileScreen>
         final currentList = _readingTab == 0 ? toRead : read;
 
         return Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white10)),
+            color: surfaceColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: borderColor),
+          ),
           child: Column(
             children: [
-              // Header & Tabs
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Responsive Header & Tabs
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  Text(l10n.profileLibrary,
-                      style: GoogleFonts.notoSansEthiopic(
-                          color: textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16)),
+                  Text(
+                    l10n.profileLibrary,
+                    style: GoogleFonts.notoSansEthiopic(
+                      color: textColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                    ),
+                  ),
                   Container(
+                    padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                        color: Colors.black26,
-                        borderRadius: BorderRadius.circular(8)),
+                      color: mutedTrack,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        _buildTabButton(l10n.profileToRead, 0, toRead.length,
-                            primaryColor, textColor, subtleText),
-                        _buildTabButton(l10n.profileRead, 1, read.length,
-                            primaryColor, textColor, subtleText),
+                        _buildTabButton(
+                          l10n.profileToRead,
+                          0,
+                          toRead.length,
+                          primaryColor,
+                          onPrimary,
+                          subtleText,
+                        ),
+                        _buildTabButton(
+                          l10n.profileRead,
+                          1,
+                          read.length,
+                          primaryColor,
+                          onPrimary,
+                          subtleText,
+                        ),
                       ],
                     ),
-                  )
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -1580,22 +1869,22 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Widget _buildTabButton(String text, int index, int count, Color primaryColor,
-      Color textColor, Color subtleText) {
+      Color onPrimary, Color subtleText) {
     final bool isSelected = _readingTab == index;
     return GestureDetector(
       onTap: () => setState(() => _readingTab = index),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? primaryColor : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
-          "$text ($count)",
+          '$text ($count)',
           style: GoogleFonts.notoSansEthiopic(
-            color: isSelected ? Colors.black : subtleText,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            fontSize: 12,
+            color: isSelected ? onPrimary : subtleText,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            fontSize: 11.5,
           ),
         ),
       ),

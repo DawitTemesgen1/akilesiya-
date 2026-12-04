@@ -1,7 +1,6 @@
 import 'package:amde_haymanot_abalat_guday/features/admin/data/audit_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
@@ -66,13 +65,13 @@ class _AuditTrailScreenState extends State<AuditTrailScreen>
           indicatorColor: primaryColor,
           tabs: [
             Tab(
-                icon: const Icon(Iconsax.calendar_tick),
+                icon: const Icon(Icons.event_available_rounded),
                 child: Text('መገኘት', style: GoogleFonts.notoSansEthiopic())),
             Tab(
-                icon: const Icon(Iconsax.edit),
+                icon: const Icon(Icons.edit_outlined),
                 child: Text('ውጤቶች', style: GoogleFonts.notoSansEthiopic())),
             Tab(
-                icon: const Icon(Iconsax.security_user),
+                icon: const Icon(Icons.admin_panel_settings_outlined),
                 child: Text('አስተዳደር', style: GoogleFonts.notoSansEthiopic())),
           ],
         ),
@@ -185,7 +184,7 @@ class _AuditLogListViewState extends State<AuditLogListView>
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(Iconsax.user, size: 14, color: subtleTextColor),
+                Icon(Icons.person_outline_rounded, size: 14, color: subtleTextColor),
                 const SizedBox(width: 4),
                 Text('በተጠቃሚ:',
                     style: GoogleFonts.notoSansEthiopic(
@@ -202,7 +201,7 @@ class _AuditLogListViewState extends State<AuditLogListView>
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Iconsax.user_edit, size: 14, color: subtleTextColor),
+                Icon(Icons.edit_note_rounded, size: 14, color: subtleTextColor),
                 const SizedBox(width: 4),
                 Text('በአስተዳዳሪ:',
                     style: GoogleFonts.notoSansEthiopic(
@@ -223,7 +222,7 @@ class _AuditLogListViewState extends State<AuditLogListView>
                 _buildChangeIndicator(log['previous_value'], "ከዚህ"),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Icon(Iconsax.arrow_right_3, color: primaryColor),
+                  child: Icon(Icons.chevron_right_rounded, color: primaryColor),
                 ),
                 _buildChangeIndicator(log['new_value'], "ወደዚህ"),
               ],

@@ -1,5 +1,6 @@
 // lib/screens/family/family_member_detail_screen.dart
 
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
 import 'package:amde_haymanot_abalat_guday/features/family/data/family_service.dart';
 import 'package:amde_haymanot_abalat_guday/core/network/api_service.dart';
@@ -7,7 +8,6 @@ import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:percent_indicator/percent_indicator.dart';
 
 // --- UI Theme Constants are now handled by ThemeProvider ---
@@ -275,26 +275,37 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
-    final bgColor = themeProvider.getBackgroundColor(context);
-    final surfaceColor = themeProvider.getSurfaceColor(context);
-    final primaryColor = themeProvider.getPrimaryColor(context);
-    final textColor = themeProvider.getOnSurfaceColor(context);
-    final subtleTextColor = themeProvider.getSubtleTextColor(context);
     final isDark = themeProvider.isDarkMode(context);
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final surfaceColor =
+        isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final primaryColor =
+        isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final textColor =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final subtleTextColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final borderColor =
+        isDark ? AppColors.darkBorder : AppColors.borderColor;
 
-    const successColor = ThemeProvider.successColor;
-    const warningColor = ThemeProvider.warningColor;
-    const dangerColor = ThemeProvider.dangerColor;
+    final successColor =
+        isDark ? AppColors.successDark : AppColors.successLight;
+    final warningColor =
+        isDark ? AppColors.warningDark : AppColors.warningLight;
+    final dangerColor = isDark ? AppColors.dangerDark : AppColors.dangerLight;
 
     if (_error != null) {
       return Scaffold(
           backgroundColor: bgColor,
           appBar: AppBar(
             title: Text(widget.studentName,
-                style: GoogleFonts.notoSansEthiopic(color: textColor)),
+                style: GoogleFonts.notoSerifEthiopic(
+                    color: textColor, fontWeight: FontWeight.w700)),
             backgroundColor: bgColor,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
-            iconTheme: IconThemeData(color: primaryColor),
+            iconTheme: IconThemeData(color: textColor),
           ),
           body: Center(
               child: Padding(
@@ -302,7 +313,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Iconsax.warning_2, color: dangerColor, size: 60),
+                Icon(Icons.error_outline_rounded, color: dangerColor, size: 52),
                 const SizedBox(height: 16),
                 Text(_error!,
                     textAlign: TextAlign.center,
@@ -317,67 +328,112 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
           backgroundColor: bgColor,
           appBar: AppBar(
             title: Text(widget.studentName,
-                style: GoogleFonts.notoSansEthiopic(color: textColor)),
+                style: GoogleFonts.notoSerifEthiopic(
+                    color: textColor, fontWeight: FontWeight.w700)),
             backgroundColor: bgColor,
+            surfaceTintColor: Colors.transparent,
             elevation: 0,
-            iconTheme: IconThemeData(color: primaryColor),
+            iconTheme: IconThemeData(color: textColor),
           ),
           body: Center(child: CircularProgressIndicator(color: primaryColor)));
     }
 
     return Scaffold(
       backgroundColor: bgColor,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) {
-          return [
-            SliverAppBar(
-              title: Text(widget.studentName,
-                  style: GoogleFonts.notoSansEthiopic(
-                      fontWeight: FontWeight.bold, color: textColor)),
-              backgroundColor: bgColor,
-              foregroundColor: primaryColor,
-              pinned: true,
-              floating: true,
-              elevation: innerBoxIsScrolled ? 2 : 0,
-              iconTheme: IconThemeData(color: primaryColor),
-            ),
-            SliverToBoxAdapter(
-                child: _buildDetailHeader(_studentData!, primaryColor,
-                    surfaceColor, textColor, subtleTextColor)),
-            SliverPersistentHeader(
-              delegate: _SliverTabBarDelegate(
-                TabBar(
-                  controller: _tabController,
-                  labelColor: primaryColor,
-                  unselectedLabelColor: subtleTextColor,
-                  indicatorColor: primaryColor,
-                  tabs: const [
-                    Tab(icon: Icon(Iconsax.chart_2), text: "ሁኔታ"),
-                    Tab(icon: Icon(Iconsax.chart_21), text: "መገኘት"),
-                    Tab(icon: Icon(Iconsax.book_1), text: "ውጤቶች"),
-                    Tab(icon: Icon(Iconsax.bookmark), text: "ንባብ"),
-                  ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: NestedScrollView(
+            headerSliverBuilder: (context, innerBoxIsScrolled) {
+              return [
+                SliverAppBar(
+                  title: Text(widget.studentName,
+                      style: GoogleFonts.notoSerifEthiopic(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          color: textColor)),
+                  backgroundColor: bgColor,
+                  surfaceTintColor: Colors.transparent,
+                  foregroundColor: textColor,
+                  pinned: true,
+                  floating: true,
+                  elevation: 0,
+                  leading: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: IconButton(
+                      style: IconButton.styleFrom(
+                        backgroundColor: surfaceColor,
+                        side: BorderSide(color: borderColor),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                      ),
+                      icon: Icon(Icons.arrow_back_rounded,
+                          size: 20, color: textColor),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
                 ),
-                bgColor,
+                SliverToBoxAdapter(
+                    child: _buildDetailHeader(_studentData!, primaryColor,
+                        surfaceColor, textColor, subtleTextColor)),
+                SliverPersistentHeader(
+                  delegate: _SliverTabBarDelegate(
+                    TabBar(
+                      controller: _tabController,
+                      isScrollable: false,
+                      tabAlignment: TabAlignment.fill,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      dividerColor: borderColor,
+                      labelColor: primaryColor,
+                      unselectedLabelColor: subtleTextColor,
+                      indicatorColor: primaryColor,
+                      indicatorWeight: 2.5,
+                      labelStyle: GoogleFonts.notoSansEthiopic(
+                          fontWeight: FontWeight.w700, fontSize: 11.5),
+                      unselectedLabelStyle: GoogleFonts.notoSansEthiopic(
+                          fontWeight: FontWeight.w500, fontSize: 11.5),
+                      tabs: const [
+                        Tab(
+                            icon: Icon(Icons.bar_chart_rounded, size: 18),
+                            iconMargin: EdgeInsets.only(bottom: 4),
+                            text: 'ሁኔታ'),
+                        Tab(
+                            icon: Icon(Icons.event_available_rounded, size: 18),
+                            iconMargin: EdgeInsets.only(bottom: 4),
+                            text: 'መገኘት'),
+                        Tab(
+                            icon: Icon(Icons.school_outlined, size: 18),
+                            iconMargin: EdgeInsets.only(bottom: 4),
+                            text: 'ውጤቶች'),
+                        Tab(
+                            icon: Icon(Icons.bookmark_border_rounded, size: 18),
+                            iconMargin: EdgeInsets.only(bottom: 4),
+                            text: 'ንባብ'),
+                      ],
+                    ),
+                    bgColor,
+                  ),
+                  pinned: true,
+                ),
+              ];
+            },
+            body: Container(
+              color: bgColor,
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  _buildStatusTab(_studentData!, primaryColor, surfaceColor,
+                      textColor, subtleTextColor, isDark),
+                  _buildAttendanceTab(primaryColor, surfaceColor, textColor,
+                      subtleTextColor, successColor, warningColor, dangerColor),
+                  _buildGradesTab(primaryColor, surfaceColor, textColor,
+                      subtleTextColor, successColor, warningColor, dangerColor),
+                  _buildReadingTab(primaryColor, surfaceColor, textColor,
+                      subtleTextColor, successColor, dangerColor),
+                ],
               ),
-              pinned: true,
             ),
-          ];
-        },
-        body: Container(
-          color: bgColor,
-          child: TabBarView(
-            controller: _tabController,
-            children: [
-              _buildStatusTab(_studentData!, primaryColor, surfaceColor,
-                  textColor, subtleTextColor, isDark),
-              _buildAttendanceTab(primaryColor, surfaceColor, textColor,
-                  subtleTextColor, successColor, warningColor, dangerColor),
-              _buildGradesTab(primaryColor, surfaceColor, textColor,
-                  subtleTextColor, successColor, warningColor, dangerColor),
-              _buildReadingTab(primaryColor, surfaceColor, textColor,
-                  subtleTextColor, successColor, dangerColor),
-            ],
           ),
         ),
       ),
@@ -532,22 +588,22 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                     case 'present':
                       statusColor = ThemeProvider.successColor;
                       statusText = 'ተገኝቷል';
-                      statusIcon = Iconsax.tick_circle;
+                      statusIcon = Icons.check_circle_outline_rounded;
                       break;
                     case 'absent':
                       statusColor = ThemeProvider.dangerColor;
                       statusText = 'አልተገኘም';
-                      statusIcon = Iconsax.close_circle;
+                      statusIcon = Icons.cancel_outlined;
                       break;
                     case 'late':
                       statusColor = ThemeProvider.warningColor;
                       statusText = 'ዘግይቷል';
-                      statusIcon = Iconsax.timer_1;
+                      statusIcon = Icons.schedule_rounded;
                       break;
                     default:
                       statusColor = subtleTextColor;
                       statusText = 'ያልታወቀ';
-                      statusIcon = Iconsax.info_circle;
+                      statusIcon = Icons.info_outline_rounded;
                   }
 
                   return Container(
@@ -590,7 +646,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              Icon(Iconsax.book_1,
+                              Icon(Icons.menu_book_rounded,
                                   color: primaryColor, size: 14),
                               const SizedBox(width: 6),
                               Expanded(
@@ -637,7 +693,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                             color: textColor,
                             fontWeight: FontWeight.bold,
                             fontSize: 18)),
-                    Icon(Iconsax.chart_2, color: primaryColor, size: 24),
+                    Icon(Icons.bar_chart_rounded, color: primaryColor, size: 24),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -662,13 +718,13 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _legendRow(Iconsax.user_tick, "ተገኝቷል: $present",
+                        _legendRow(Icons.check_circle_outline_rounded, "ተገኝቷል: $present",
                             Colors.green, textColor),
                         const SizedBox(height: 12),
-                        _legendRow(Iconsax.user_minus, "ቀርቷል: $absent",
+                        _legendRow(Icons.cancel_outlined, "ቀርቷል: $absent",
                             ThemeProvider.dangerColor, textColor),
                         const SizedBox(height: 12),
-                        _legendRow(Iconsax.clock, "አስፈቅዷል: 0",
+                        _legendRow(Icons.access_time_rounded, "አስፈቅዷል: 0",
                             ThemeProvider.warningColor, textColor),
                       ],
                     )
@@ -744,12 +800,12 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                           height: 80,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stack) => Icon(
-                            Iconsax.user,
+                            Icons.person_outline_rounded,
                             size: 40,
                             color: primaryColor,
                           ),
                         )
-                      : Icon(Iconsax.user, size: 40, color: primaryColor),
+                      : Icon(Icons.person_outline_rounded, size: 40, color: primaryColor),
                 ),
               ),
             ),
@@ -820,7 +876,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
         dropdownColor: surfaceColor,
         style: GoogleFonts.notoSansEthiopic(color: textColor),
         decoration: InputDecoration(
-            prefixIcon: Icon(Iconsax.category, size: 20, color: primaryColor),
+            prefixIcon: Icon(Icons.category_outlined, size: 20, color: primaryColor),
             labelText: 'የመገኘት ዓይነት',
             labelStyle: TextStyle(color: textColor.withValues(alpha: 0.7)),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -907,7 +963,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: textColor)),
-                Icon(Iconsax.chart_2, color: primaryColor, size: 24),
+                Icon(Icons.bar_chart_rounded, color: primaryColor, size: 24),
               ],
             ),
             const SizedBox(height: 24),
@@ -934,28 +990,28 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                     _buildStatRow(
                         "ጠቅላላ",
                         attendance['totalSessions'] ?? 0,
-                        Iconsax.activity,
+                        Icons.insights_rounded,
                         primaryColor,
                         textColor,
                         subtleTextColor),
                     _buildStatRow(
                         "የተገኙ",
                         attendance['present'] ?? 0,
-                        Iconsax.user_tick,
+                        Icons.check_circle_outline_rounded,
                         successColor,
                         textColor,
                         subtleTextColor),
                     _buildStatRow(
                         "የቀሩ",
                         attendance['absent'] ?? 0,
-                        Iconsax.user_minus,
+                        Icons.cancel_outlined,
                         dangerColor,
                         textColor,
                         subtleTextColor),
                     _buildStatRow(
                         "የዘገየ",
                         attendance['late'] ?? 0,
-                        Iconsax.timer_1,
+                        Icons.schedule_rounded,
                         ThemeProvider.warningColor,
                         textColor,
                         subtleTextColor),
@@ -997,7 +1053,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
           padding: const EdgeInsets.all(40.0),
           child: Column(
             children: [
-              Icon(Iconsax.info_circle,
+              Icon(Icons.info_outline_rounded,
                   size: 48, color: subtleTextColor.withValues(alpha: 0.5)),
               const SizedBox(height: 16),
               Text(
@@ -1098,27 +1154,27 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
     switch (status) {
       case 'present':
         statusColor = ThemeProvider.successColor;
-        statusIcon = Iconsax.tick_circle;
+        statusIcon = Icons.check_circle_outline_rounded;
         statusText = "ተገኝቷል";
         break;
       case 'absent':
         statusColor = ThemeProvider.dangerColor;
-        statusIcon = Iconsax.close_circle;
+        statusIcon = Icons.cancel_outlined;
         statusText = "ቀርቷል";
         break;
       case 'late':
         statusColor = ThemeProvider.warningColor;
-        statusIcon = Iconsax.clock;
+        statusIcon = Icons.access_time_rounded;
         statusText = "ዘግይቷል";
         break;
       case 'permission':
         statusColor = ThemeProvider.permissionColor;
-        statusIcon = Iconsax.document_text;
+        statusIcon = Icons.description_outlined;
         statusText = "ፍቃድ";
         break;
       default:
         statusColor = subtleTextColor;
-        statusIcon = Iconsax.info_circle;
+        statusIcon = Icons.info_outline_rounded;
         statusText = "አልታወቀም";
     }
 
@@ -1212,7 +1268,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Icon(Iconsax.book_1, color: primaryColor, size: 18),
+                        Icon(Icons.menu_book_rounded, color: primaryColor, size: 18),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1232,7 +1288,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                       children: [
                         Row(
                           children: [
-                            Icon(Iconsax.category,
+                            Icon(Icons.category_outlined,
                                 size: 16, color: subtleTextColor),
                             const SizedBox(width: 6),
                             Text(typeLocalized,
@@ -1243,7 +1299,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                         const SizedBox(width: 16),
                         Row(
                           children: [
-                            Icon(Iconsax.clock,
+                            Icon(Icons.access_time_rounded,
                                 size: 16, color: subtleTextColor),
                             const SizedBox(width: 6),
                             Text(record['session'] ?? 'Session',
@@ -1257,7 +1313,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Icon(Iconsax.timer_1,
+                          Icon(Icons.schedule_rounded,
                               size: 16, color: ThemeProvider.warningColor),
                           const SizedBox(width: 6),
                           Text("የመጣበት ሰዓት: ${record['late_time']}",
@@ -1351,7 +1407,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: textColor)),
-                Icon(Iconsax.book_1, color: primaryColor, size: 24),
+                Icon(Icons.menu_book_rounded, color: primaryColor, size: 24),
               ],
             ),
             const SizedBox(height: 20),
@@ -1365,7 +1421,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                     labelText: 'የትምህርት ዓመት ይምረጡ',
                     labelStyle:
                         TextStyle(color: textColor.withValues(alpha: 0.6)),
-                    prefixIcon: Icon(Iconsax.calendar_1, color: primaryColor),
+                    prefixIcon: Icon(Icons.calendar_today_rounded, color: primaryColor),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                     enabledBorder: OutlineInputBorder(
@@ -1539,7 +1595,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: textColor)),
-                Icon(Iconsax.bookmark, color: primaryColor, size: 24),
+                Icon(Icons.bookmark_border_rounded, color: primaryColor, size: 24),
               ],
             ),
             if (unreadBooks.isNotEmpty) ...[
@@ -1568,7 +1624,7 @@ class _FamilyMemberDetailScreenState extends State<FamilyMemberDetailScreen>
                   child: Center(
                       child: Column(
                     children: [
-                      Icon(Iconsax.book,
+                      Icon(Icons.menu_book_rounded,
                           color: textColor.withValues(alpha: 0.1), size: 48),
                       const SizedBox(height: 16),
                       Text("እስካሁን የተመከሩ መጽሐፍት የሉም።",

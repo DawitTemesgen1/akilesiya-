@@ -1,8 +1,8 @@
 import 'dart:convert';
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/template_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_service.dart';
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:collection/collection.dart';
 
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/user_data_print_preview.dart';
@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
 
 // --- ቀለሞች ---
-const Color primaryColor = Color.fromARGB(255, 1, 37, 100);
-const Color dangerColor = Color(0xFFDC3545);
-const Color successColor = Color(0xFF198754);
+const Color primaryColor = AppColors.primaryColor;
+const Color dangerColor = AppColors.dangerLight;
+const Color successColor = AppColors.successLight;
 
 class AdminEditUserScreen extends StatefulWidget {
   final String userId;
@@ -77,7 +77,17 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
   }
 
   Future<void> _loadInitialData() async {
-    setState(() => _isLoading = true);
+    if (widget.userId.trim().isEmpty) {
+      setState(() {
+        _error = "እባክዎ መጀመሪያ ከአባላት ዝርዝር ውስጥ አባል ይምረጡ።";
+        _isLoading = false;
+      });
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final results = await Future.wait([
         UserAdminService.getUserDetailsForAdmin(widget.userId),
@@ -90,8 +100,19 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
         throw Exception(userResult['message'] ?? templateResult['message']);
       }
 
-      _userDetails = userResult['data'];
-      _customFields = templateResult['data'];
+      final rawUserData = userResult['data'];
+      if (rawUserData is Map<String, dynamic>) {
+        _userDetails = rawUserData;
+      } else if (rawUserData is Map) {
+        _userDetails = Map<String, dynamic>.from(rawUserData);
+      } else if (rawUserData is List && rawUserData.isNotEmpty && rawUserData.first is Map) {
+        _userDetails = Map<String, dynamic>.from(rawUserData.first as Map);
+      } else {
+        throw Exception('የተጠቃሚው መረጃ አልተገኘም።');
+      }
+
+      final rawFields = templateResult['data'];
+      _customFields = rawFields is List ? rawFields : [];
 
       // Populate controllers
       _fullNameController.text = _userDetails?['full_name'] ?? "";
@@ -219,10 +240,15 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: const Icon(Iconsax.arrow_left),
+            icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => Navigator.of(context).pop(),
           ),
-          title: Text('${widget.userName}ን ያስተዳድሩ'),
+          title: Text(
+            widget.userName.trim().isNotEmpty
+                ? '${widget.userName}ን ያስተዳድሩ'
+                : 'የአባል መረጃ ማስተዳደሪያ',
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: [
             IconButton(
               icon: const Icon(Icons.print),
@@ -243,7 +269,24 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
-                ? Center(child: Text('ስህተት፦ $_error'))
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.info_outline_rounded,
+                              size: 40, color: dangerColor),
+                          const SizedBox(height: 12),
+                          Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
                 : TabBarView(
                     children: [
                       _buildGeneralTab(),
@@ -264,7 +307,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                : const Icon(Iconsax.save_2),
+                : const Icon(Icons.check_rounded),
             onPressed: _isSaving ? null : _submitForm,
             label: Text(_isSaving ? "በማስቀመጥ ላይ..." : 'የአስተዳዳሪ ለውጦችን ያስቀምጡ'),
             style: ElevatedButton.styleFrom(
@@ -286,9 +329,9 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _buildReadOnlyField('ሙሉ ስም', _fullNameController.text, Iconsax.user),
+        _buildReadOnlyField('ሙሉ ስም', _fullNameController.text, Icons.person_outline_rounded),
         const SizedBox(height: 16),
-        _buildReadOnlyField('ስልክ ቁጥር', _phoneController.text, Iconsax.call),
+        _buildReadOnlyField('ስልክ ቁጥር', _phoneController.text, Icons.phone_outlined),
         const SizedBox(height: 24),
         _buildSectionHeader('ሁኔታ እና ሚና (Editable)'),
         const SizedBox(height: 12),
@@ -299,7 +342,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                   : null,
           decoration: InputDecoration(
             labelText: 'የአገልግሎት ሁኔታ',
-            prefixIcon: const Icon(Iconsax.award),
+            prefixIcon: const Icon(Icons.workspace_premium_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           items: const [
@@ -314,7 +357,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
           controller: _serviceSectorController,
           decoration: InputDecoration(
             labelText: 'የአገልግሎት ዘርፍ (Service Sector)',
-            prefixIcon: const Icon(Iconsax.briefcase),
+            prefixIcon: const Icon(Icons.work_outline_rounded),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             helperText:
                 "ተጠቃሚው የሚገኝበት የአገልግሎት ዘርፍ (ለምሳሌ፦ መዘምራን፣ ሰንበት ትምህርት ቤት...)",
@@ -326,7 +369,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
               const ['admin', 'servant', 'user'].contains(_role) ? _role : null,
           decoration: InputDecoration(
             labelText: 'የስርዓት ሚና',
-            prefixIcon: const Icon(Iconsax.security_user),
+            prefixIcon: const Icon(Icons.admin_panel_settings_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           items: const [
@@ -342,7 +385,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
           subtitle: Text(_isActive ? 'ተጠቃሚው መግባት ይችላል' : 'የተጠቃሚው አካውንት ታግዷል'),
           value: _isActive,
           onChanged: (val) => setState(() => _isActive = val),
-          secondary: Icon(_isActive ? Iconsax.unlock : Iconsax.lock,
+          secondary: Icon(_isActive ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
               color: primaryColor),
           contentPadding: EdgeInsets.zero,
         ),
@@ -357,10 +400,10 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         _buildReadOnlyField(
-            'የክርስትና ስም', _christianNameController.text, Iconsax.user_tag),
+            'የክርስትና ስም', _christianNameController.text, Icons.favorite_outline_rounded),
         const SizedBox(height: 16),
         _buildReadOnlyField(
-            'የንስሐ አባት', _confessionFatherController.text, Iconsax.user_octagon),
+            'የንስሐ አባት', _confessionFatherController.text, Icons.manage_accounts_outlined),
         const SizedBox(height: 24),
         _buildSectionHeader('መንፈሳዊ ሁኔታ (Editable)'),
         const SizedBox(height: 12),
@@ -371,7 +414,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
               : null,
           decoration: InputDecoration(
             labelText: 'የመንፈሳዊ ክፍል',
-            prefixIcon: const Icon(Iconsax.teacher),
+            prefixIcon: const Icon(Icons.auto_stories_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           items: const [
@@ -394,10 +437,10 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         _buildReadOnlyField(
-            'የትምህርት ደረጃ', _academicLevelController.text, Iconsax.rulerpen),
+            'የትምህርት ደረጃ', _academicLevelController.text, Icons.school_outlined),
         const SizedBox(height: 16),
         _buildReadOnlyField(
-            'ክፍል (Kifil)', _kifilController.text, Iconsax.hierarchy),
+            'ክፍል (Kifil)', _kifilController.text, Icons.account_tree_outlined),
         const SizedBox(height: 24),
         _buildTabCustomFields('EDUCATION'),
       ],
@@ -409,13 +452,13 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         _buildReadOnlyField(
-            'የእናት ስም', _motherNameController.text, Iconsax.woman),
+            'የእናት ስም', _motherNameController.text, Icons.person_2_outlined),
         const SizedBox(height: 16),
         _buildReadOnlyField(
-            'የአሳዳጊ ስም', _parentNameController.text, Iconsax.user_cirlce_add),
+            'የአሳዳጊ ስም', _parentNameController.text, Icons.person_add_alt_1_outlined),
         const SizedBox(height: 16),
         _buildReadOnlyField(
-            'የአሳዳጊ ስልክ', _parentPhoneController.text, Iconsax.call_calling),
+            'የአሳዳጊ ስልክ', _parentPhoneController.text, Icons.phone_in_talk_outlined),
         const SizedBox(height: 24),
         _buildTabCustomFields('FAMILY'),
       ],
@@ -613,7 +656,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                   labelText: label,
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
-                  prefixIcon: const Icon(Iconsax.security_user),
+                  prefixIcon: const Icon(Icons.admin_panel_settings_outlined),
                 ),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('አልተመረጠም')),
@@ -642,9 +685,9 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                   labelText: label,
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
-                  prefixIcon: const Icon(Iconsax.calendar),
+                  prefixIcon: const Icon(Icons.calendar_today_rounded),
                   suffixIcon: IconButton(
-                    icon: const Icon(Iconsax.close_circle),
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () {
                       setState(() {
                         _selectedCustomFieldValues[fieldId] = null;
@@ -699,7 +742,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                         value ? 'true' : 'false';
                   });
                 },
-                secondary: const Icon(Iconsax.toggle_on_circle),
+                secondary: const Icon(Icons.toggle_on_outlined),
               ),
             );
           }
@@ -715,7 +758,7 @@ class _AdminEditUserScreenState extends State<AdminEditUserScreen> {
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 prefixIcon:
-                    Icon(isTextArea ? Iconsax.document_text : Iconsax.edit_2),
+                    Icon(isTextArea ? Icons.description_outlined : Icons.edit_outlined),
               ),
               onChanged: (value) {
                 setState(() => _selectedCustomFieldValues[fieldId] = value);

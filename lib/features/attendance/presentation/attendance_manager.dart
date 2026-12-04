@@ -15,6 +15,7 @@ import 'package:provider/provider.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 
 // --- (Constants are unchanged) ---
 // --- (Constants are unchanged) ---
@@ -107,52 +108,61 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ])));
     }
 
-    List<Widget> tabs = [];
-    List<Widget> tabViews = [];
-    if (isAttendanceAdmin || isSuperiorAdmin) {
-      tabs.add(Tab(
-          icon: const Icon(Iconsax.document_text),
-          text:
-              AppLocalizations.of(context)!.attendanceTabRecord)); // Translated
-      final bool isReadOnly = !isAttendanceAdmin;
-      tabViews.add(AttendanceTakerView(isReadOnly: isReadOnly));
-    }
-    if (isSuperiorAdmin) {
-      tabs.add(Tab(
-          icon: const Icon(Iconsax.security_user),
-          text: AppLocalizations.of(context)!
-              .attendanceTabManageAdmins)); // Translated
-      tabViews.add(const _AttendanceAdminManagementView());
-    }
+    final bool isReadOnly = !isAttendanceAdmin;
 
-    return DefaultTabController(
-      length: tabs.isNotEmpty ? tabs.length : 1,
-      child: Scaffold(
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        title: Text(
+          AppLocalizations.of(context)!.attendanceScreenTitle,
+          style: GoogleFonts.notoSerifEthiopic(
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+            color: onSurfaceColor,
+          ),
+        ),
         backgroundColor: backgroundColor,
-        appBar: AppBar(
-          title: Text(
-              '📊 ${AppLocalizations.of(context)!.attendanceScreenTitle}', // Translated
-              style: GoogleFonts.notoSansEthiopic(
-                  fontWeight: FontWeight.bold, color: onSurfaceColor)),
-          backgroundColor: backgroundColor,
-          elevation: 0,
-          iconTheme: IconThemeData(color: primaryColor),
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: Center(child: SyncStatusIndicator(compact: true)),
+        elevation: 0,
+        iconTheme: IconThemeData(color: primaryColor),
+        actions: [
+          if (isSuperiorAdmin)
+            AdminUxHelpers.sectionAdminAction(
+              context: context,
+              tooltip: AppLocalizations.of(context)!.attendanceTabManageAdmins,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      backgroundColor: backgroundColor,
+                      appBar: AppBar(
+                        backgroundColor: backgroundColor,
+                        foregroundColor: onSurfaceColor,
+                        iconTheme: IconThemeData(color: onSurfaceColor),
+                        elevation: 0,
+                        title: Text(
+                          AppLocalizations.of(context)!
+                              .attendanceTabManageAdmins,
+                          style: GoogleFonts.notoSerifEthiopic(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            color: onSurfaceColor,
+                          ),
+                        ),
+                      ),
+                      body: const _AttendanceAdminManagementView(),
+                    ),
+                  ),
+                );
+              },
             ),
-          ],
-          bottom: TabBar(
-              labelColor: primaryColor,
-              unselectedLabelColor: subtleTextColor,
-              indicatorColor: primaryColor,
-              tabs: tabs),
-        ),
-        body: TabBarView(
-          children: tabViews,
-        ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(child: SyncStatusIndicator(compact: true)),
+          ),
+        ],
       ),
+      body: AttendanceTakerView(isReadOnly: isReadOnly),
     );
   }
 }

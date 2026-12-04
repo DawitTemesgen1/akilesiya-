@@ -1,27 +1,30 @@
 import 'dart:developer' as developer;
 import 'dart:typed_data';
+
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/core/network/refresh_service.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/tenant_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
+import 'package:amde_haymanot_abalat_guday/features/home/data/private_feed_service.dart';
+import 'package:amde_haymanot_abalat_guday/features/home/data/public_feed_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/home/presentation/private_homepage.dart';
+import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
-import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:amde_haymanot_abalat_guday/features/home/data/private_feed_service.dart';
-import 'package:amde_haymanot_abalat_guday/features/home/data/public_feed_service.dart'; // Added
-import 'package:amde_haymanot_abalat_guday/core/providers/tenant_provider.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart'; // Added
-import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart'; // Fixed import path
-
-// =================================================================
-// --- FIX: Import the new, centralized refresh service ---
-// =================================================================
+import 'package:provider/provider.dart';
 
 class AdminPostManagementScreen extends StatefulWidget {
   final String? tenantId;
-  const AdminPostManagementScreen({super.key, this.tenantId});
+  final bool embedded;
+  const AdminPostManagementScreen({
+    super.key,
+    this.tenantId,
+    this.embedded = false,
+  });
 
   @override
   State<AdminPostManagementScreen> createState() =>
@@ -40,8 +43,34 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
   }
 
   void _triggerRefresh() {
-    // This now correctly accesses the global notifier from the imported file.
     privateFeedRefresher.value++;
+  }
+
+  String? _resolveTenantId() {
+    final tenantProvider = Provider.of<TenantProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final candidates = [
+      widget.tenantId,
+      tenantProvider.currentTenant?.id,
+      userProvider.userProfile?['tenant_id']?.toString(),
+    ];
+    for (final c in candidates) {
+      if (c != null && c.trim().isNotEmpty) return c.trim();
+    }
+    return null;
+  }
+
+  String _postTypeLabel(PostType type) {
+    switch (type) {
+      case PostType.news:
+        return 'ዜና';
+      case PostType.announcement:
+        return 'ማስታወቂያ';
+      case PostType.event:
+        return 'መርሐ ግብር';
+      case PostType.prayer:
+        return 'ጸሎት';
+    }
   }
 
   Future<void> _loadData() async {
@@ -50,77 +79,69 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
       _isLoading = true;
       _error = null;
     });
-    final tenantId = widget.tenantId ??
-        Provider.of<TenantProvider>(context, listen: false).currentTenant?.id;
+
+    final tenantId = _resolveTenantId();
     if (tenantId == null) {
       if (mounted) {
         setState(() {
-          _error = "Tenant information not available.";
+          _error = 'የሰንበት ትምህርት ቤት መለያ አልተገኘም። እባክዎ ዳግም ይግቡ።';
           _isLoading = false;
         });
       }
       return;
     }
+
     try {
       final postsResult = await PrivateFeedService.getPrivatePosts(tenantId);
-      if (mounted) {
-        if (postsResult['success']) {
-          final dynamic rawData = postsResult['data'];
-          List<dynamic> postsList = [];
+      if (!mounted) return;
+      if (postsResult['success'] == true) {
+        final dynamic rawData = postsResult['data'];
+        List<dynamic> postsList = [];
 
-          if (rawData is List) {
-            postsList = rawData;
-          } else if (rawData is Map && rawData['posts'] is List) {
-            postsList = rawData['posts'];
-          }
-
-          setState(() {
-            _posts = postsList.map((p) => PrivatePost.fromJson(p)).toList();
-            _isLoading = false;
-          });
-        } else {
-          throw Exception(postsResult['message']);
+        if (rawData is List) {
+          postsList = rawData;
+        } else if (rawData is Map && rawData['posts'] is List) {
+          postsList = rawData['posts'];
         }
-      }
-    } catch (e) {
-      if (mounted) {
+
         setState(() {
-          _error = e.toString().replaceAll("Exception: ", "");
+          _posts = postsList.map((p) => PrivatePost.fromJson(p)).toList();
           _isLoading = false;
         });
+      } else {
+        throw Exception(postsResult['message'] ?? 'ጽሑፎችን መጫን አልተሳካም።');
       }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceAll('Exception: ', '');
+        _isLoading = false;
+      });
     }
   }
 
-  Future<void> _deletePost(String postId) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm Deletion'),
-        content: const Text(
-            'Are you sure you want to permanently delete this post?'),
-        actions: [
-          TextButton(
-              child: const Text('Cancel'),
-              onPressed: () => Navigator.of(ctx).pop(false)),
-          TextButton(
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
-              onPressed: () => Navigator.of(ctx).pop(true)),
-        ],
-      ),
+  Future<void> _deletePost(PrivatePost post) async {
+    final confirmed = await AdminUxHelpers.confirmDelete(
+      context,
+      title: 'ጽሑፉ ይሰረዝ?',
+      message: '"${post.title}" የተሰኘውን ጽሑፍ በቋሚነት ማጥፋት ይፈልጋሉ?',
+      confirmLabel: 'አጥፋ',
     );
-    if (confirmed == true) {
-      final result = await PrivateFeedService.deletePrivatePost(postId);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(result['message'] ?? '...'),
-          backgroundColor: result['success'] ? Colors.green : Colors.red,
-        ));
-        if (result['success']) {
-          _triggerRefresh();
-          _loadData();
-        }
-      }
+    if (!confirmed || !mounted) return;
+
+    final result = await PrivateFeedService.deletePrivatePost(post.id);
+    if (!mounted) return;
+    final ok = result['success'] == true;
+    AdminUxHelpers.showFeedback(
+      context,
+      message: ok
+          ? 'ጽሑፉ በተሳካ ሁኔታ ተሰርዟል።'
+          : (result['message']?.toString() ?? 'ጽሑፉን መሰረዝ አልተሳካም።'),
+      isError: !ok,
+    );
+    if (ok) {
+      _triggerRefresh();
+      _loadData();
     }
   }
 
@@ -136,26 +157,61 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
     bool isImportant = post?.isImportant ?? false;
     final userProvider = Provider.of<UserProvider>(context, listen: false);
     final canManagePublicPosts = userProvider.canManagePublicPosts;
-    bool isGlobalPost = false; // By default private in this screen
-    // Note: Since this screen lists private posts, newly created ones are private by default.
-    // In edit mode, if we were to support switching, we'd need more metadata.
-    // For now, let's keep it simple as per user request.
-
-    // Removed availableGroups and selectedTargetGroups for school-scope targeting.
+    bool isGlobalPost = false;
 
     bool isSubmitting = false;
     XFile? selectedImageXFile;
     Uint8List? selectedImageBytes;
     final picker = ImagePicker();
 
-    showDialog(
+    final isDark =
+        Provider.of<ThemeProvider>(context, listen: false).isDarkMode(context);
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final fieldBg = isDark ? AppColors.darkSurface2 : AppColors.backgroundColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onAccent = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+
+    InputDecoration fieldDecoration(String label) => InputDecoration(
+          labelText: label,
+          labelStyle: GoogleFonts.notoSansEthiopic(
+            fontSize: 13,
+            color: textSecondary,
+          ),
+          filled: true,
+          fillColor: fieldBg,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: accent, width: 1.4),
+          ),
+        );
+
+    showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setDialogState) {
+          builder: (BuildContext ctx, StateSetter setDialogState) {
             Future<void> pickImage(ImageSource source) async {
               final pickedFile = await picker.pickImage(
-                  source: source, imageQuality: 60, maxWidth: 1024);
+                source: source,
+                imageQuality: 60,
+                maxWidth: 1024,
+              );
               if (pickedFile != null) {
                 final bytes = await pickedFile.readAsBytes();
                 setDialogState(() {
@@ -163,11 +219,9 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
                   selectedImageBytes = bytes;
                   imageUrlController.clear();
                   developer.log(
-                      'Debug: Selected Image Byte Length: ${bytes.length}',
-                      name: 'PostManagement');
-                  developer.log(
-                      'Debug: Selected Image Path: ${pickedFile.path}',
-                      name: 'PostManagement');
+                    'Selected Image Byte Length: ${bytes.length}',
+                    name: 'PostManagement',
+                  );
                 });
               }
             }
@@ -176,13 +230,14 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
               if (!formKey.currentState!.validate() || isSubmitting) return;
               final currentPost = post;
               setDialogState(() => isSubmitting = true);
-              Map<String, String> fields = {
-                'title': titleController.text,
-                'description': descriptionController.text,
+              final Map<String, String> fields = {
+                'title': titleController.text.trim(),
+                'description': descriptionController.text.trim(),
                 'type': selectedType.name,
                 'isImportant': isImportant.toString(),
-                'imageUrl':
-                    selectedImageXFile == null ? imageUrlController.text : '',
+                'imageUrl': selectedImageXFile == null
+                    ? imageUrlController.text.trim()
+                    : '',
               };
 
               try {
@@ -193,17 +248,18 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
                       postId: currentPost!.id,
                       fields: fields,
                       file: selectedImageXFile!,
-                      targetGroups: [], // No longer using specific roles
+                      targetGroups: [],
                     );
                   } else {
                     final data = Map<String, dynamic>.from(fields);
                     data['targetGroups'] = [];
                     result = await PrivateFeedService.updatePrivatePost(
-                        currentPost!.id, data);
+                      currentPost!.id,
+                      data,
+                    );
                   }
                 } else {
                   if (isGlobalPost) {
-                    // Call Public Feed Service
                     if (selectedImageXFile != null) {
                       result =
                           await PublicFeedService.createPublicPostWithImage(
@@ -214,7 +270,6 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
                       result = await PublicFeedService.createPublicPost(fields);
                     }
                   } else {
-                    // Call Private Feed Service
                     if (selectedImageXFile != null) {
                       result = await PrivateFeedService.createPostWithImage(
                         fields: fields,
@@ -228,30 +283,56 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
                     }
                   }
                 }
-                if (!Navigator.of(dialogContext).mounted) return;
-                ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(
-                  content: Text(result['message'] ?? 'Operation failed.'),
-                  backgroundColor:
-                      result['success'] ? Colors.green : Colors.red,
-                ));
-                if (result['success']) {
+
+                if (!mounted) return;
+                final ok = result['success'] == true;
+                if (ok) {
                   _triggerRefresh();
-                  Navigator.of(dialogContext).pop(true);
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop(true);
+                  }
+                  AdminUxHelpers.showFeedback(
+                    context,
+                    message: isEditing
+                        ? 'ጽሑፉ በተሳካ ሁኔታ ተዘምኗል።'
+                        : 'ጽሑፉ በተሳካ ሁኔታ ተለጥፏል።',
+                  );
+                } else {
+                  AdminUxHelpers.showFeedback(
+                    context,
+                    message: result['message']?.toString() ?? 'ክንውኑ አልተሳካም።',
+                    isError: true,
+                  );
                 }
               } catch (e) {
-                if (!Navigator.of(dialogContext).mounted) return;
-                ScaffoldMessenger.of(dialogContext).showSnackBar(SnackBar(
-                    content: Text("An error occurred: $e"),
-                    backgroundColor: Colors.red));
+                if (mounted) {
+                  AdminUxHelpers.showFeedback(
+                    context,
+                    message: 'ስህተት ተከስቷል፦ $e',
+                    isError: true,
+                  );
+                }
               } finally {
-                if (Navigator.of(dialogContext).mounted) {
+                if (dialogContext.mounted) {
                   setDialogState(() => isSubmitting = false);
                 }
               }
             }
 
             return AlertDialog(
-              title: Text(isEditing ? "Edit Post" : "Create New Post"),
+              backgroundColor: cardBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: border),
+              ),
+              title: Text(
+                isEditing ? 'ጽሑፍ አስተካክል' : 'አዲስ ጽሑፍ ፍጠር',
+                style: GoogleFonts.notoSerifEthiopic(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                ),
+              ),
               content: SizedBox(
                 width: double.maxFinite,
                 child: Form(
@@ -259,106 +340,206 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
                   child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (selectedImageBytes != null)
-                          Image.memory(selectedImageBytes!,
-                              height: 150,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.memory(
+                              selectedImageBytes!,
+                              height: 145,
                               width: double.infinity,
-                              fit: BoxFit.cover)
+                              fit: BoxFit.cover,
+                            ),
+                          )
                         else if (imageUrlController.text.isNotEmpty)
-                          CachedNetworkImage(
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: CachedNetworkImage(
                               imageUrl: imageUrlController.text,
-                              height: 150,
+                              height: 145,
                               width: double.infinity,
-                              fit: BoxFit.cover),
-                        const SizedBox(height: 8),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        const SizedBox(height: 10),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            ElevatedButton.icon(
-                                icon: const Icon(IconsaxPlusLinear.gallery),
-                                label: const Text("Gallery"),
-                                onPressed: () =>
-                                    pickImage(ImageSource.gallery)),
-                            ElevatedButton.icon(
-                                icon: const Icon(IconsaxPlusLinear.camera),
-                                label: const Text("Camera"),
-                                onPressed: () => pickImage(ImageSource.camera)),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: Icon(Icons.photo_library_outlined,
+                                    size: 18, color: accent),
+                                label: Text(
+                                  'ጋለሪ',
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 12.5,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(color: border),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () => pickImage(ImageSource.gallery),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: Icon(Icons.photo_camera_outlined,
+                                    size: 18, color: accent),
+                                label: Text(
+                                  'ካሜራ',
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 12.5,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(color: border),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () => pickImage(ImageSource.camera),
+                              ),
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         TextFormField(
-                            controller: titleController,
-                            decoration:
-                                const InputDecoration(labelText: "Title*"),
-                            validator: (v) => v!.isEmpty ? 'Required' : null),
-                        const SizedBox(height: 16),
+                          controller: titleController,
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13.5,
+                            color: textPrimary,
+                          ),
+                          decoration: fieldDecoration('ርዕስ *'),
+                          validator: (v) =>
+                              (v == null || v.trim().isEmpty) ? 'ርዕስ ያስፈልጋል' : null,
+                        ),
+                        const SizedBox(height: 12),
                         TextFormField(
-                            controller: descriptionController,
-                            decoration: const InputDecoration(
-                                labelText: "Description*"),
-                            maxLines: 4,
-                            validator: (v) => v!.isEmpty ? 'Required' : null),
-                        const SizedBox(height: 16),
+                          controller: descriptionController,
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13.5,
+                            color: textPrimary,
+                          ),
+                          decoration: fieldDecoration('ዝርዝር *'),
+                          maxLines: 4,
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'ዝርዝር ያስፈልጋል'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
                         TextFormField(
-                            controller: imageUrlController,
-                            enabled: selectedImageXFile == null,
-                            decoration: const InputDecoration(
-                                labelText: "Or enter Image URL")),
-                        const SizedBox(height: 16),
+                          controller: imageUrlController,
+                          enabled: selectedImageXFile == null,
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13,
+                            color: textPrimary,
+                          ),
+                          decoration: fieldDecoration('ወይም የምስል ሊንክ ያስገቡ'),
+                        ),
+                        const SizedBox(height: 12),
                         DropdownButtonFormField<PostType>(
                           initialValue: selectedType,
-                          decoration:
-                              const InputDecoration(labelText: "Post Type"),
+                          isExpanded: true,
+                          dropdownColor: cardBg,
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13.5,
+                            color: textPrimary,
+                          ),
+                          decoration: fieldDecoration('የጽሑፍ ዓይነት'),
                           items: PostType.values
-                              .map((type) => DropdownMenuItem(
+                              .map(
+                                (type) => DropdownMenuItem(
                                   value: type,
-                                  child: Text(type.name[0].toUpperCase() +
-                                      type.name.substring(1))))
+                                  child: Text(
+                                    _postTypeLabel(type),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.notoSansEthiopic(
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              )
                               .toList(),
                           onChanged: (val) => setDialogState(
-                              () => selectedType = val ?? PostType.news),
+                            () => selectedType = val ?? PostType.news,
+                          ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 10),
                         SwitchListTile(
-                            title: const Text("Important Post"),
-                            value: isImportant,
-                            onChanged: (val) =>
-                                setDialogState(() => isImportant = val)),
-                        const Divider(height: 32),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                              AppLocalizations.of(context)!.postScopeSelection,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'አስፈላጊ ጽሑፍ',
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 13.5,
+                              color: textPrimary,
+                            ),
+                          ),
+                          value: isImportant,
+                          activeThumbColor: accent,
+                          onChanged: (val) =>
+                              setDialogState(() => isImportant = val),
                         ),
-                        const SizedBox(height: 8),
+                        Divider(height: 24, color: border),
+                        Text(
+                          AppLocalizations.of(context)!.postScopeSelection,
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         RadioListTile<bool>(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(AppLocalizations.of(context)!
-                              .postScopeMySchoolOnly),
+                          dense: true,
+                          title: Text(
+                            AppLocalizations.of(context)!.postScopeMySchoolOnly,
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 13,
+                              color: textPrimary,
+                            ),
+                          ),
                           value: false,
+                          // ignore: deprecated_member_use
                           groupValue: isGlobalPost,
+                          // ignore: deprecated_member_use
                           onChanged: isEditing
-                              ? null // Disable scope change on edit for now
+                              ? null
                               : (val) =>
                                   setDialogState(() => isGlobalPost = val!),
                         ),
                         RadioListTile<bool>(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(AppLocalizations.of(context)!
-                              .postScopeAllSchools),
+                          dense: true,
+                          title: Text(
+                            AppLocalizations.of(context)!.postScopeAllSchools,
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 13,
+                              color: textPrimary,
+                            ),
+                          ),
                           value: true,
+                          // ignore: deprecated_member_use
                           groupValue: isGlobalPost,
+                          // ignore: deprecated_member_use
                           onChanged: (isEditing || !canManagePublicPosts)
                               ? null
                               : (val) =>
                                   setDialogState(() => isGlobalPost = val!),
                           subtitle: !canManagePublicPosts
-                              ? const Text("Requires higher permissions",
-                                  style: TextStyle(
-                                      fontSize: 10, color: Colors.red))
+                              ? Text(
+                                  'ከፍተኛ ፈቃድ ያስፈልጋል',
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 11,
+                                    color: danger,
+                                  ),
+                                )
                               : null,
                         ),
                       ],
@@ -368,16 +549,39 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
               ),
               actions: [
                 TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text("Cancel")),
-                ElevatedButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(
+                    'ተወው',
+                    style: GoogleFonts.notoSansEthiopic(
+                      color: textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                FilledButton(
                   onPressed: isSubmitting ? null : handleSubmit,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: onAccent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   child: isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(isEditing ? "Update" : "Create"),
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: onAccent,
+                          ),
+                        )
+                      : Text(
+                          isEditing ? 'አዘምን' : 'ለጥፍ',
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                 ),
               ],
             );
@@ -391,43 +595,130 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final bg = isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onAccent = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Manage Community Posts'),
-        actions: [
-          IconButton(
-            icon: const Icon(IconsaxPlusLinear.add_square),
-            onPressed: () => _showAddOrEditPostDialog(),
-            tooltip: 'Add New Post',
-          ),
-        ],
+      backgroundColor: bg,
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: bg,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              iconTheme: IconThemeData(color: textPrimary),
+              title: Text(
+                'የማህበረሰብ ጽሑፎች',
+                style: GoogleFonts.notoSerifEthiopic(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  color: textPrimary,
+                ),
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'አድስ',
+                  onPressed: _loadData,
+                  icon: Icon(Icons.refresh_rounded, color: textPrimary),
+                ),
+                IconButton(
+                  tooltip: 'አዲስ ጽሑፍ ፍጠር',
+                  onPressed: () => _showAddOrEditPostDialog(),
+                  icon: Icon(Icons.add_box_outlined, color: accent),
+                ),
+              ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Divider(height: 1, thickness: 1, color: border),
+              ),
+            ),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'post-management-fab',
+        onPressed: () => _showAddOrEditPostDialog(),
+        backgroundColor: accent,
+        foregroundColor: onAccent,
+        icon: const Icon(Icons.post_add_rounded),
+        label: Text(
+          'አዲስ ጽሑፍ',
+          style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.w700),
+        ),
       ),
-      body: _buildBody(),
+      body: _buildBody(
+        isDark: isDark,
+        cardBg: cardBg,
+        border: border,
+        accent: accent,
+        onAccent: onAccent,
+        textPrimary: textPrimary,
+        textSecondary: textSecondary,
+        danger: danger,
+      ),
     );
   }
 
-  Widget _buildBody() {
-    if (_isLoading) return const Center(child: CircularProgressIndicator());
+  Widget _buildBody({
+    required bool isDark,
+    required Color cardBg,
+    required Color border,
+    required Color accent,
+    required Color onAccent,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color danger,
+  }) {
+    if (_isLoading) {
+      return Center(child: CircularProgressIndicator(color: accent));
+    }
     if (_error != null) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Iconsax.warning_2, color: Colors.red, size: 50),
-              const SizedBox(height: 16),
-              const Text("Failed to Load Posts",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Icon(Icons.error_outline_rounded, color: danger, size: 46),
+              const SizedBox(height: 14),
+              Text(
+                'ጽሑፎችን መጫን አልተሳካም',
+                style: GoogleFonts.notoSerifEthiopic(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text(_error!,
-                  style: TextStyle(color: Colors.grey[700]),
-                  textAlign: TextAlign.center),
+              Text(
+                _error!,
+                style: GoogleFonts.notoSansEthiopic(
+                  fontSize: 13.5,
+                  color: textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 20),
-              ElevatedButton.icon(
-                  icon: const Icon(Iconsax.refresh),
-                  label: const Text("Retry"),
-                  onPressed: _loadData)
+              FilledButton.icon(
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(
+                  'እንደገና ሞክር',
+                  style: GoogleFonts.notoSansEthiopic(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: onAccent,
+                ),
+                onPressed: _loadData,
+              ),
             ],
           ),
         ),
@@ -435,58 +726,107 @@ class _AdminPostManagementScreenState extends State<AdminPostManagementScreen> {
     }
     if (_posts.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Iconsax.document_text, size: 60, color: Colors.grey),
-            const SizedBox(height: 16),
-            Text("No Posts Found",
-                style: GoogleFonts.poppins(
-                    fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            const Text("Create a new post using the '+' button.",
-                style: TextStyle(color: Colors.grey)),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.article_outlined, size: 52, color: textSecondary),
+              const SizedBox(height: 14),
+              Text(
+                'ምንም ጽሑፍ አልተገኘም',
+                style: GoogleFonts.notoSerifEthiopic(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'ከታች ያለውን «አዲስ ጽሑፍ» ቁልፍ በመጫን የመጀመሪያውን ጽሑፍ ይፍጠሩ።',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.notoSansEthiopic(
+                  fontSize: 13,
+                  color: textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
     return RefreshIndicator(
       onRefresh: _loadData,
-      child: ListView.builder(
-        itemCount: _posts.length,
-        itemBuilder: (context, index) {
-          final post = _posts[index];
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundImage:
-                    post.imageUrl != null && post.imageUrl!.isNotEmpty
+      color: accent,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 96),
+            itemCount: _posts.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final post = _posts[index];
+              final hasImage =
+                  post.imageUrl != null && post.imageUrl!.trim().isNotEmpty;
+              return Container(
+                decoration: BoxDecoration(
+                  color: cardBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border),
+                ),
+                child: ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  leading: CircleAvatar(
+                    backgroundColor:
+                        accent.withValues(alpha: isDark ? 0.16 : 0.10),
+                    backgroundImage: hasImage
                         ? CachedNetworkImageProvider(post.imageUrl!)
                         : null,
-                child: (post.imageUrl == null || post.imageUrl!.isEmpty)
-                    ? const Icon(IconsaxPlusLinear.gallery)
-                    : null,
-              ),
-              title: Text(post.title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(post.author),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                      icon: const Icon(IconsaxPlusLinear.edit,
-                          color: Colors.blue),
-                      onPressed: () => _showAddOrEditPostDialog(post: post)),
-                  IconButton(
-                      icon: const Icon(IconsaxPlusLinear.trash,
-                          color: Colors.red),
-                      onPressed: () => _deletePost(post.id)),
-                ],
-              ),
-            ),
-          );
-        },
+                    child: !hasImage
+                        ? Icon(Icons.article_outlined, color: accent, size: 20)
+                        : null,
+                  ),
+                  title: Text(
+                    post.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    post.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontSize: 12.5,
+                      color: textSecondary,
+                    ),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'አስተካክል',
+                        icon: Icon(Icons.edit_outlined, color: accent),
+                        onPressed: () => _showAddOrEditPostDialog(post: post),
+                      ),
+                      IconButton(
+                        tooltip: 'አጥፋ',
+                        icon: Icon(Icons.delete_outline_rounded, color: danger),
+                        onPressed: () => _deletePost(post),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

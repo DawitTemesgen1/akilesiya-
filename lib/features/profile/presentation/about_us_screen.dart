@@ -1,496 +1,439 @@
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/features/profile/presentation/social_media_links_screen.dart';
+import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
-import 'package:amde_haymanot_abalat_guday/app/app_theme.dart';
-import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 
 class AboutUsScreen extends StatelessWidget {
   const AboutUsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const _Responsive(
-      mobile: _AboutUsMobile(),
-      tablet: _AboutUsTablet(),
-    );
-  }
-}
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
 
-class _AboutUsMobile extends StatelessWidget {
-  const _AboutUsMobile();
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final primarySoft =
+        isDark ? AppColors.darkPrimarySoft : AppColors.primarySoft;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final gold = isDark ? AppColors.accentDark : AppColors.accentColor;
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor:
-          Provider.of<ThemeProvider>(context).getBackgroundColor(context),
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(context, 300),
-          _buildSliverBody(context, 2),
-        ],
+    final heroTop = isDark ? AppColors.darkSurface2 : AppColors.primaryColor;
+    final heroBottom = isDark ? AppColors.darkSurface : AppColors.primaryDeep;
+
+    final values = [
+      (
+        icon: Icons.favorite_outline_rounded,
+        title: l10n.aboutUsValueFaithTitle,
+        desc: l10n.aboutUsValueFaithDesc,
+        color: isDark ? AppColors.dangerDark : AppColors.dangerLight,
       ),
-    );
-  }
-}
-
-class _AboutUsTablet extends StatelessWidget {
-  const _AboutUsTablet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor:
-          Provider.of<ThemeProvider>(context).getBackgroundColor(context),
-      body: CustomScrollView(
-        slivers: [
-          _buildSliverAppBar(context, 400),
-          _buildSliverBody(context, 4),
-        ],
+      (
+        icon: Icons.groups_outlined,
+        title: l10n.aboutUsValueLoveTitle,
+        desc: l10n.aboutUsValueLoveDesc,
+        color: isDark ? AppColors.successDark : AppColors.successLight,
       ),
-    );
-  }
-}
+      (
+        icon: Icons.menu_book_rounded,
+        title: l10n.aboutUsValueEducationTitle,
+        desc: l10n.aboutUsValueEducationDesc,
+        color: isDark ? AppColors.warningDark : AppColors.warningLight,
+      ),
+      (
+        icon: Icons.volunteer_activism_outlined,
+        title: l10n.aboutUsValueServiceTitle,
+        desc: l10n.aboutUsValueServiceDesc,
+        color: isDark ? AppColors.infoDark : AppColors.infoLight,
+      ),
+    ];
 
-class _Responsive extends StatelessWidget {
-  const _Responsive({
-    required this.mobile,
-    required this.tablet,
-  });
-
-  final Widget mobile;
-  final Widget tablet;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 600) {
-          return mobile;
-        } else {
-          return tablet;
-        }
-      },
-    );
-  }
-}
-
-SliverAppBar _buildSliverAppBar(BuildContext context, double expandedHeight) {
-  return SliverAppBar(
-    expandedHeight: expandedHeight,
-    pinned: true,
-    backgroundColor: AppTheme.primary,
-    elevation: 0,
-    flexibleSpace: FlexibleSpaceBar(
-      background: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [AppTheme.primary, AppTheme.primary.withValues(alpha: 0.8)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -50,
-              right: -50,
-              child: Container(
-                width: 250,
-                height: 250,
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 250,
+            pinned: true,
+            backgroundColor: heroTop,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            leading: Padding(
+              padding: const EdgeInsets.all(8),
+              child: IconButton(
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black.withValues(alpha: 0.28),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                ),
+                icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+            flexibleSpace: FlexibleSpaceBar(
+              background: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [heroTop, heroBottom],
+                  ),
+                ),
+                child: SafeArea(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const SizedBox(height: 16),
+                      Container(
+                        width: 78,
+                        height: 78,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(
+                            color: gold.withValues(alpha: 0.8),
+                            width: 2,
+                          ),
+                        ),
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.appName,
+                        style: GoogleFonts.notoSerifEthiopic(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.aboutUsAppSubTitle,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13,
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.5),
-                          width: 1.5),
-                    ),
-                    child: Hero(
-                      tag: 'app_logo',
-                      child: Icon(
-                        Iconsax.activity, // Using a more "dynamic" icon
-                        size: 60,
-                        color: Colors.white,
+          ),
+          SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 26, 20, 44),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Vision Section
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: primarySoft,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            l10n.aboutUsVisionTitle,
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    AppLocalizations.of(context)!
-                        .appName, // Updated to Akilesiya
-                    style: GoogleFonts.notoSansEthiopic(
-                      fontSize: 40,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      AppLocalizations.of(context)!.aboutUsAppSubTitle,
-                      style: GoogleFonts.notoSansEthiopic(
-                        fontSize: 14,
-                        color: Colors.white,
-                        fontWeight: FontWeight.w500,
+                      const SizedBox(height: 14),
+                      Text(
+                        l10n.aboutUsVisionSubTitle,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSerifEthiopic(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                          height: 1.35,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.aboutUsVisionDescription,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 14.5,
+                          height: 1.7,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      // Story Card
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          color: surface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: border),
+                        ),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: gold.withValues(
+                                  alpha: isDark ? 0.18 : 0.12,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.auto_stories_rounded,
+                                color: gold,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              l10n.aboutUsStoryTitle,
+                              style: GoogleFonts.notoSerifEthiopic(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              l10n.aboutUsStoryDescription,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.notoSansEthiopic(
+                                fontSize: 14,
+                                height: 1.7,
+                                color: textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      // Core Values
+                      Text(
+                        l10n.aboutUsValuesTitle,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSerifEthiopic(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cols = constraints.maxWidth > 540 ? 2 : 1;
+                          final itemWidth = cols == 2
+                              ? (constraints.maxWidth - 12) / 2
+                              : constraints.maxWidth;
+                          return Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: values
+                                .map(
+                                  (v) => SizedBox(
+                                    width: itemWidth,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: surface,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(color: border),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: v.color.withValues(
+                                                alpha: isDark ? 0.16 : 0.11,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
+                                            ),
+                                            child: Icon(
+                                              v.icon,
+                                              color: v.color,
+                                              size: 20,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  v.title,
+                                                  style: GoogleFonts
+                                                      .notoSansEthiopic(
+                                                    fontSize: 14.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: textPrimary,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  v.desc,
+                                                  style: GoogleFonts
+                                                      .notoSansEthiopic(
+                                                    fontSize: 12.5,
+                                                    height: 1.5,
+                                                    color: textSecondary,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 28),
+
+                      // Developer / Digital Ministry Card
+                      Container(
+                        padding: const EdgeInsets.all(22),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [heroTop, heroBottom],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isDark
+                                ? AppColors.darkBorder
+                                : Colors.white.withValues(alpha: 0.12),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.code_rounded,
+                              size: 32,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              l10n.aboutUsBuiltByTitle,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.notoSerifEthiopic(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.aboutUsBuiltByDesc,
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.notoSansEthiopic(
+                                fontSize: 13.5,
+                                color: Colors.white.withValues(alpha: 0.8),
+                                height: 1.6,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                l10n.aboutUsDigitalName,
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+
+                      // Community & Social Links
+                      Text(
+                        l10n.aboutUsJoinCommunity,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSerifEthiopic(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.aboutUsStayConnected,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13.5,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const SocialMediaUrl(),
+                      const SizedBox(height: 20),
+                      Text(
+                        l10n.aboutUsLocation,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 12,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-SliverToBoxAdapter _buildSliverBody(
-  BuildContext context,
-  int crossAxisCount,
-) {
-  return SliverToBoxAdapter(
-    child: Container(
-      decoration: BoxDecoration(
-        color: Provider.of<ThemeProvider>(context).getBackgroundColor(context),
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 40),
-          _buildVisionSection(context),
-          const SizedBox(height: 60),
-          _buildStorySection(context),
-          const SizedBox(height: 60),
-          _buildValuesSection(context, crossAxisCount),
-          const SizedBox(height: 60),
-          _buildDeveloperSection(context),
-          const SizedBox(height: 60),
-          _buildConnectSection(context),
-          const SizedBox(height: 40),
+          ),
         ],
       ),
-    ),
-  );
-}
-
-Widget _buildVisionSection(BuildContext context) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24),
-    child: Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF10B981).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: const Color(0xFF10B981).withValues(alpha: 0.2)),
-          ),
-          child: Text(
-            AppLocalizations.of(context)!.aboutUsVisionTitle,
-            style: GoogleFonts.notoSansEthiopic(
-              color: const Color(0xFF10B981),
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          AppLocalizations.of(context)!.aboutUsVisionSubTitle,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-            height: 1.3,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          AppLocalizations.of(context)!.aboutUsVisionDescription,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 16,
-            height: 1.8,
-            color: AppTheme.textSecondary,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildStorySection(BuildContext context) {
-  return Container(
-    margin: const EdgeInsets.symmetric(horizontal: 24),
-    padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(
-      color: Colors.white, // Using a clean white card
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.05)),
-      boxShadow: [
-        BoxShadow(
-          color: AppTheme.primary.withValues(alpha: 0.08),
-          blurRadius: 30,
-          offset: const Offset(0, 15),
-        ),
-      ],
-    ),
-    child: Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF59E0B).withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Iconsax.book, color: Color(0xFFF59E0B), size: 28),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          AppLocalizations.of(context)!.aboutUsStoryTitle,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          AppLocalizations.of(context)!.aboutUsStoryDescription,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 16,
-            height: 1.8,
-            color: AppTheme.textPrimary.withValues(alpha: 0.8),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildValuesSection(BuildContext context, int crossAxisCount) {
-  final values = [
-    {
-      'icon': Iconsax.heart,
-      'title': AppLocalizations.of(context)!.aboutUsValueFaithTitle,
-      'description': AppLocalizations.of(context)!.aboutUsValueFaithDesc,
-      'color': const Color(0xFFEF4444),
-    },
-    {
-      'icon': Iconsax.people,
-      'title': AppLocalizations.of(context)!.aboutUsValueLoveTitle,
-      'description': AppLocalizations.of(context)!.aboutUsValueLoveDesc,
-      'color': const Color(0xFF10B981),
-    },
-    {
-      'icon': Iconsax.book_1,
-      'title': AppLocalizations.of(context)!.aboutUsValueEducationTitle,
-      'description': AppLocalizations.of(context)!.aboutUsValueEducationDesc,
-      'color': const Color(0xFFF59E0B),
-    },
-    {
-      'icon': Iconsax.gift,
-      'title': AppLocalizations.of(context)!.aboutUsValueServiceTitle,
-      'description': AppLocalizations.of(context)!.aboutUsValueServiceDesc,
-      'color': const Color(0xFF8B5CF6),
-    },
-  ];
-
-  return Column(
-    children: [
-      Text(
-        AppLocalizations.of(context)!.aboutUsValuesTitle,
-        style: GoogleFonts.notoSansEthiopic(
-          fontSize: 28,
-          fontWeight: FontWeight.bold,
-          color: AppTheme.textPrimary,
-        ),
-      ),
-      const SizedBox(height: 40),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 20,
-            mainAxisSpacing: 20,
-            childAspectRatio: 0.85,
-          ),
-          itemCount: values.length,
-          itemBuilder: (context, index) {
-            final value = values[index];
-            return Container(
-              decoration: BoxDecoration(
-                color: (value['color'] as Color).withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                    color: (value['color'] as Color).withValues(alpha: 0.1)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: (value['color'] as Color).withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        value['icon'] as IconData,
-                        color: value['color'] as Color,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      value['title'] as String,
-                      style: GoogleFonts.notoSansEthiopic(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      value['description'] as String,
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.notoSansEthiopic(
-                        fontSize: 13,
-                        height: 1.4,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _buildDeveloperSection(BuildContext context) {
-  return Container(
-    margin: const EdgeInsets.symmetric(horizontal: 24),
-    padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [AppTheme.primary, AppTheme.primary.withValues(alpha: 0.9)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-      borderRadius: BorderRadius.circular(24),
-    ),
-    child: Column(
-      children: [
-        const Icon(Iconsax.code, size: 40, color: Colors.white),
-        const SizedBox(height: 16),
-        Text(
-          AppLocalizations.of(context)!.aboutUsBuiltByTitle,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          AppLocalizations.of(context)!.aboutUsBuiltByDesc,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 15,
-            color: Colors.white.withValues(alpha: 0.8),
-            height: 1.6,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(
-            AppLocalizations.of(context)!.aboutUsDigitalName,
-            style: GoogleFonts.notoSansEthiopic(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-Widget _buildConnectSection(BuildContext context) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 24),
-    child: Column(
-      children: [
-        Text(
-          AppLocalizations.of(context)!.aboutUsJoinCommunity,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          AppLocalizations.of(context)!.aboutUsStayConnected,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 16,
-            color: AppTheme.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 32),
-        const SocialMediaUrl(),
-        const SizedBox(height: 32),
-        Text(
-          AppLocalizations.of(context)!.aboutUsLocation,
-          textAlign: TextAlign.center,
-          style: GoogleFonts.notoSansEthiopic(
-            fontSize: 14,
-            color: AppTheme.textSecondary.withValues(alpha: 0.6),
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-      ],
-    ),
-  );
+    );
+  }
 }

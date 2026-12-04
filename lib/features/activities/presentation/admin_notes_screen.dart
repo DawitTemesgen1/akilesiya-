@@ -5,7 +5,6 @@ import 'package:animate_do/animate_do.dart';
 import 'package:amde_haymanot_abalat_guday/features/plans/data/development_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
@@ -241,7 +240,7 @@ class _AdminMemberDevelopmentScreenState
         heroTag: 'member-dev-fab-${widget.user['id']}',
         onPressed: () => _showAddOrEditItemModal(),
         backgroundColor: primaryColor,
-        icon: const Icon(Iconsax.add, color: Colors.white),
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
           AmharicStringsDevelopment.addNote,
           style: GoogleFonts.notoSansEthiopic(
@@ -287,7 +286,7 @@ class _AdminMemberDevelopmentScreenState
               bottom: -20,
               right: -20,
               child: Icon(
-                Iconsax.user_octagon,
+                Icons.manage_accounts_outlined,
                 size: 180,
                 color: Colors.white.withValues(alpha: 0.1),
               ),
@@ -347,17 +346,17 @@ class _AdminMemberDevelopmentScreenState
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           Expanded(
-            child: _buildMetricItem(Iconsax.activity,
+            child: _buildMetricItem(Icons.insights_rounded,
                 AmharicStringsDevelopment.activeIssues, activeCount,
                 color: Colors.orange, textColor: textColor),
           ),
           Expanded(
             child: _buildMetricItem(
-                Iconsax.star_1, AmharicStringsDevelopment.skills, skillsCount,
+                Icons.star_outline_rounded, AmharicStringsDevelopment.skills, skillsCount,
                 color: kSkillColor, textColor: textColor),
           ),
           Expanded(
-            child: _buildMetricItem(Iconsax.task_square,
+            child: _buildMetricItem(Icons.task_alt_rounded,
                 AmharicStringsDevelopment.completed, completedCount,
                 color: kHabitColor, textColor: textColor),
           ),
@@ -478,7 +477,7 @@ class _AdminMemberDevelopmentScreenState
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Iconsax.folder_open, size: 64, color: subtleTextColor),
+              Icon(Icons.folder_open_rounded, size: 64, color: subtleTextColor),
               const SizedBox(height: 16),
               Text(
                 AmharicStringsDevelopment.noItemsFound,
@@ -570,12 +569,12 @@ class _AdminMemberDevelopmentScreenState
                       ),
                       const SizedBox(height: 16),
                       _buildInfoRow(
-                          Iconsax.warning_2,
+                          Icons.warning_amber_rounded,
                           AmharicStringsDevelopment.issue,
                           item.issue,
                           textColor),
                       const SizedBox(height: 12),
-                      _buildInfoRow(Iconsax.clipboard_text,
+                      _buildInfoRow(Icons.assignment_outlined,
                           AmharicStringsDevelopment.plan, item.plan, textColor),
                       const SizedBox(height: 16),
                       Row(
@@ -584,7 +583,7 @@ class _AdminMemberDevelopmentScreenState
                           TextButton.icon(
                             onPressed: () =>
                                 _showAddOrEditItemModal(item: item),
-                            icon: const Icon(Iconsax.edit,
+                            icon: const Icon(Icons.edit_outlined,
                                 size: 16, color: Colors.blue),
                             label: Text(
                               AmharicStringsDevelopment.edit,
@@ -609,8 +608,8 @@ class _AdminMemberDevelopmentScreenState
                                 children: [
                                   Icon(
                                     isCompleted
-                                        ? Iconsax.tick_circle5
-                                        : Iconsax.close_circle,
+                                        ? Icons.check_circle_rounded
+                                        : Icons.close_rounded,
                                     color: isCompleted
                                         ? kHabitColor
                                         : subtleTextColor,
@@ -745,7 +744,7 @@ class _AdminMemberDevelopmentScreenState
                       style: GoogleFonts.notoSansEthiopic(color: textColor),
                       decoration: _buildInputDecoration(
                           AmharicStringsDevelopment.selectCategory,
-                          Iconsax.category,
+                          Icons.category_outlined,
                           textColor,
                           primaryColor),
                       items: ['Discipline', 'Skills', 'Background', 'Habits']
@@ -767,7 +766,7 @@ class _AdminMemberDevelopmentScreenState
                       maxLines: 3,
                       decoration: _buildInputDecoration(
                           AmharicStringsDevelopment.issue,
-                          Iconsax.warning_2,
+                          Icons.warning_amber_rounded,
                           textColor,
                           primaryColor),
                       validator: (value) => (value?.isEmpty ?? true)
@@ -781,7 +780,7 @@ class _AdminMemberDevelopmentScreenState
                       maxLines: 3,
                       decoration: _buildInputDecoration(
                           AmharicStringsDevelopment.plan,
-                          Iconsax.clipboard_text,
+                          Icons.assignment_outlined,
                           textColor,
                           primaryColor),
                       validator: (value) => (value?.isEmpty ?? true)
@@ -813,7 +812,7 @@ class _AdminMemberDevelopmentScreenState
                         ),
                         child: Row(
                           children: [
-                            Icon(Iconsax.calendar,
+                            Icon(Icons.calendar_today_rounded,
                                 color: primaryColor, size: 20),
                             const SizedBox(width: 12),
                             Text(
@@ -823,7 +822,7 @@ class _AdminMemberDevelopmentScreenState
                                   color: textColor),
                             ),
                             const Spacer(),
-                            Icon(Iconsax.arrow_right_3,
+                            Icon(Icons.chevron_right_rounded,
                                 color: textColor.withValues(alpha: 0.3),
                                 size: 16),
                           ],
@@ -836,7 +835,7 @@ class _AdminMemberDevelopmentScreenState
                         if (isEditing)
                           IconButton(
                             onPressed: () => _handleDelete(item),
-                            icon: const Icon(Iconsax.trash, color: Colors.red),
+                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
                             tooltip: AmharicStringsDevelopment.delete,
                           ),
                         const Spacer(),

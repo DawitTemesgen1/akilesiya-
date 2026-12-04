@@ -1,8 +1,8 @@
 import 'dart:ui'; // Required for ImageFilter.blur
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // For built-in haptic feedback
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -59,8 +59,8 @@ class PlatformLinksService {
 
 // --- UI Theme Constants ---
 // Replaced by dynamic theme provider
-const Color accentColor = Color(0xFFC5A059);
-const Color subtleTextColor = Color(0xFF6C757D);
+const Color accentColor = AppColors.accentColor;
+const Color subtleTextColor = AppColors.textSecondary;
 
 // --- Data Model for Links ---
 class PlatformLink {
@@ -246,7 +246,7 @@ class _AmdePlatformState extends State<AmdePlatform> {
         child: Wrap(
           children: <Widget>[
             ListTile(
-              leading: Icon(Iconsax.edit, color: primaryColor),
+              leading: Icon(Icons.edit_outlined, color: primaryColor),
               title: Text(AppLocalizations.of(context)!.platformEditLink),
               onTap: () {
                 Navigator.pop(context);
@@ -254,7 +254,7 @@ class _AmdePlatformState extends State<AmdePlatform> {
               },
             ),
             ListTile(
-              leading: const Icon(Iconsax.trash, color: Colors.red),
+              leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
               title: Text(
                   AppLocalizations.of(context)!.platformLinksDeleteError,
                   style: const TextStyle(color: Colors.red)),
@@ -336,14 +336,14 @@ class _AmdePlatformState extends State<AmdePlatform> {
                         _buildSection(
                             title: AppLocalizations.of(context)!
                                 .platformMainPlatforms,
-                            icon: Iconsax.hierarchy_2,
+                            icon: Icons.account_tree_outlined,
                             links: platformLinks,
                             isAdmin: isSuperiorAdmin),
                         const SizedBox(height: 24),
                         _buildSection(
                             title: AppLocalizations.of(context)!
                                 .platformSocialMedia,
-                            icon: Iconsax.share,
+                            icon: Icons.share_rounded,
                             links: socialLinks,
                             isAdmin: isSuperiorAdmin),
                       ],
@@ -365,7 +365,7 @@ class _AmdePlatformState extends State<AmdePlatform> {
                 backgroundColor: primaryColor,
                 foregroundColor: accentColor,
                 tooltip: AppLocalizations.of(context)!.platformAddLink,
-                child: const Icon(Iconsax.add),
+                child: const Icon(Icons.add_rounded),
               ),
             )
           : null,
@@ -389,7 +389,7 @@ class _AmdePlatformState extends State<AmdePlatform> {
           Positioned(
             right: -50,
             bottom: -50,
-            child: Icon(Iconsax.safe_home,
+            child: Icon(Icons.church_outlined,
                 size: 200, color: Colors.white.withValues(alpha: 0.05)),
           ),
           Center(
@@ -404,7 +404,7 @@ class _AmdePlatformState extends State<AmdePlatform> {
                       color: accentColor.withValues(alpha: 0.1),
                       border: Border.all(color: accentColor, width: 2),
                     ),
-                    child: Icon(Iconsax.safe_home,
+                    child: Icon(Icons.church_outlined,
                         size: isTablet ? 50 : 40, color: accentColor),
                   ),
                 ),
@@ -527,12 +527,12 @@ class _AmdePlatformState extends State<AmdePlatform> {
               ),
               if (isAdmin)
                 IconButton(
-                  icon: Icon(Iconsax.more, color: subtleTextColor),
+                  icon: Icon(Icons.more_horiz_rounded, color: subtleTextColor),
                   onPressed: () => _showAdminActions(link),
                   tooltip: AppLocalizations.of(context)!.optionsLabel,
                 )
               else
-                Icon(Iconsax.arrow_right_3, size: 16, color: subtleTextColor),
+                Icon(Icons.chevron_right_rounded, size: 16, color: subtleTextColor),
             ],
           ),
         ),
@@ -566,11 +566,11 @@ class _AmdePlatformState extends State<AmdePlatform> {
       case 'instagram':
         return FaIcon(FontAwesomeIcons.instagram, color: color, size: size);
       case 'book':
-        return Icon(Iconsax.book_1, color: color, size: size);
+        return Icon(Icons.menu_book_rounded, color: color, size: size);
       case 'globe':
-        return Icon(Iconsax.global, color: color, size: size);
+        return Icon(Icons.public_rounded, color: color, size: size);
       default:
-        return Icon(Iconsax.link, color: color, size: size);
+        return Icon(Icons.link_rounded, color: color, size: size);
     }
   }
 }
@@ -582,15 +582,15 @@ class _AmdePlatformState extends State<AmdePlatform> {
 // Optimization: Made icon and color options static to avoid rebuilding.
 class _ManageLinkSheetConstants {
   static final Map<String, Widget> iconOptions = {
-    'globe': const Icon(Iconsax.global),
+    'globe': const Icon(Icons.public_rounded),
     'googleplay': const FaIcon(FontAwesomeIcons.googlePlay),
-    'book': const Icon(Iconsax.book_1),
+    'book': const Icon(Icons.menu_book_rounded),
     'telegram': const FaIcon(FontAwesomeIcons.telegram),
     'youtube': const FaIcon(FontAwesomeIcons.youtube),
     'facebook': const FaIcon(FontAwesomeIcons.facebookF),
     'tiktok': const FaIcon(FontAwesomeIcons.tiktok),
     'instagram': const FaIcon(FontAwesomeIcons.instagram),
-    'link': const Icon(Iconsax.link),
+    'link': const Icon(Icons.link_rounded),
   };
 
   static final List<Color> colorOptions = [
@@ -810,7 +810,7 @@ class _ManageLinkSheetState extends State<ManageLinkSheet> {
                     height: 50,
                     child: FilledButton.icon(
                       onPressed: _handleSave,
-                      icon: const Icon(Iconsax.save_2),
+                      icon: const Icon(Icons.check_rounded),
                       label:
                           Text(AppLocalizations.of(context)!.settingsConfirm),
                     ),

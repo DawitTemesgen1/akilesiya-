@@ -6,7 +6,6 @@ import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_servic
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 
 class CreateMemberScreen extends StatefulWidget {
   const CreateMemberScreen({super.key});
@@ -445,7 +444,7 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Iconsax.personalcard, color: primary, size: 22),
+                      Icon(Icons.badge_outlined, color: primary, size: 22),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -475,13 +474,13 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                     _buildTextField(
                       controller: _titleMaeregController,
                       label: 'ማዕረግ (ለምሳሌ፡ ዲያቆን፣ ቀሲስ፣ አቶ፣ ወ/ሮ...)',
-                      icon: Iconsax.award,
+                      icon: Icons.workspace_premium_outlined,
                     ),
                     const SizedBox(height: 14),
                     _buildTextField(
                       controller: _fullNameController,
                       label: 'ስም እስከ አያት *',
-                      icon: Iconsax.user,
+                      icon: Icons.person_outline_rounded,
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'እባክዎ ሙሉ ስም ያስገቡ'
                           : null,
@@ -489,11 +488,17 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
                       initialValue: _gender,
-                      decoration: _inputDecoration('ጾታ', Iconsax.profile_2user),
+                      isExpanded: true,
+                      decoration: _inputDecoration('ጾታ', Icons.group_outlined),
                       items: const [
-                        DropdownMenuItem(value: 'ወንድ', child: Text('ወንድ (Male)')),
                         DropdownMenuItem(
-                            value: 'ሴት', child: Text('ሴት (Female)')),
+                          value: 'ወንድ',
+                          child: Text('ወንድ', overflow: TextOverflow.ellipsis),
+                        ),
+                        DropdownMenuItem(
+                          value: 'ሴት',
+                          child: Text('ሴት', overflow: TextOverflow.ellipsis),
+                        ),
                       ],
                       onChanged: (v) => setState(() => _gender = v),
                     ),
@@ -504,41 +509,41 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                       onTap: _pickEthiopianDob,
                       decoration: _inputDecoration(
                         'የተወለደበት ቀን (በኢትዮጵያ ዘመን አቆጣጠር)',
-                        Iconsax.calendar,
+                        Icons.calendar_month_outlined,
                       ),
                     ),
                     const SizedBox(height: 14),
                     _buildTextField(
                       controller: _christianNameController,
                       label: 'የክርስትና ስም',
-                      icon: Iconsax.heart,
+                      icon: Icons.favorite_outline_rounded,
                     ),
                     const SizedBox(height: 14),
                     _buildTextField(
                       controller: _nationalityController,
                       label: 'ዜግነት (Nationality)',
-                      icon: Iconsax.global,
+                      icon: Icons.public_rounded,
                     ),
                     const SizedBox(height: 14),
                     _buildSubGroupBox(
                       isDark: isDark,
                       borderColor: borderColor,
                       title: 'ስልክ ቁጥር (Phone Numbers)',
-                      icon: Iconsax.call,
+                      icon: Icons.phone_outlined,
                       primary: primary,
                       textPrimary: textPrimary,
                       children: [
                         _buildTextField(
                           controller: _phoneController,
                           label: '1. ዋና ስልክ ቁጥር (Primary Phone)',
-                          icon: Iconsax.call,
+                          icon: Icons.phone_outlined,
                           keyboardType: TextInputType.phone,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _phone2Controller,
                           label: '2. ሁለተኛ ስልክ ቁጥር (Secondary Phone)',
-                          icon: Iconsax.call_add,
+                          icon: Icons.add_call,
                           keyboardType: TextInputType.phone,
                         ),
                       ],
@@ -554,26 +559,26 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                       isDark: isDark,
                       borderColor: borderColor,
                       title: 'የመኖሪያ አድራሻ (Residential Address)',
-                      icon: Iconsax.location,
+                      icon: Icons.location_on_outlined,
                       primary: primary,
                       textPrimary: textPrimary,
                       children: [
                         _buildTextField(
                           controller: _ketemaController,
                           label: '1. ከተማ (Ketema)',
-                          icon: Iconsax.building,
+                          icon: Icons.location_city_rounded,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _seferController,
                           label: '2. ሰፈር (Sefer)',
-                          icon: Iconsax.map_1,
+                          icon: Icons.map_outlined,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _yebetKutirController,
                           label: '3. የቤት ቁጥር (Yebet Kutir)',
-                          icon: Iconsax.home_2,
+                          icon: Icons.home_outlined,
                         ),
                       ],
                     ),
@@ -582,27 +587,27 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                       isDark: isDark,
                       borderColor: borderColor,
                       title: 'የአደጋ ጊዜ ተጠሪ (Emergency Contact)',
-                      icon: Iconsax.shield_tick,
+                      icon: Icons.health_and_safety_outlined,
                       primary: primary,
                       textPrimary: textPrimary,
                       children: [
                         _buildTextField(
                           controller: _emergencyNameController,
                           label: '1. ስም (Full Name)',
-                          icon: Iconsax.user,
+                          icon: Icons.person_outline_rounded,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _emergencyPhoneController,
                           label: '2. ስልክ ቁጥር (Phone Number)',
-                          icon: Iconsax.call_outgoing,
+                          icon: Icons.phone_forwarded_outlined,
                           keyboardType: TextInputType.phone,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _emergencyRelationController,
                           label: '3. ዝምድና (Relationship)',
-                          icon: Iconsax.people,
+                          icon: Icons.groups_outlined,
                         ),
                       ],
                     ),
@@ -622,10 +627,13 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                   children: [
                     DropdownButtonFormField<String>(
                       initialValue: _membershipType,
+                      isExpanded: true,
                       decoration: _inputDecoration(
-                          'የአባልነት አይነት (Membership Type)', Iconsax.card_tick),
+                          'የአባልነት አይነት', Icons.verified_user_outlined),
                       items: _membershipTypes
-                          .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                          .map((m) => DropdownMenuItem(
+                              value: m,
+                              child: Text(m, overflow: TextOverflow.ellipsis)))
                           .toList(),
                       onChanged: (v) => setState(() => _membershipType = v),
                     ),
@@ -633,40 +641,40 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                     _buildTextField(
                       controller: _tiwlidController,
                       label: 'ትውልድ',
-                      icon: Iconsax.people,
+                      icon: Icons.groups_outlined,
                     ),
                     const SizedBox(height: 14),
                     _buildTextField(
                       controller: _startYearController,
                       label: 'ሰንበት ትምህርት ቤት የጀመሩበት ጊዜ (ዓ.ም)',
-                      icon: Iconsax.calendar_1,
+                      icon: Icons.calendar_today_rounded,
                     ),
                     const SizedBox(height: 14),
                     _buildSubGroupBox(
                       isDark: isDark,
                       borderColor: borderColor,
                       title: 'የንስሐ አባት መረጃ (Confession Father)',
-                      icon: Iconsax.user_tick,
+                      icon: Icons.how_to_reg_outlined,
                       primary: primary,
                       textPrimary: textPrimary,
                       children: [
                         _buildTextField(
                           controller: _confessionFatherNameController,
                           label: '1. የንስሐ አባት ስም (Name)',
-                          icon: Iconsax.user_square,
+                          icon: Icons.person_pin_outlined,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _confessionFatherPhoneController,
                           label: '2. ስልክ ቁጥር (Phone Number)',
-                          icon: Iconsax.call_calling,
+                          icon: Icons.phone_in_talk_outlined,
                           keyboardType: TextInputType.phone,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _confessionFatherDebirController,
                           label: '3. ደብር (Debir)',
-                          icon: Iconsax.bank,
+                          icon: Icons.church_outlined,
                         ),
                       ],
                     ),
@@ -675,26 +683,26 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                       isDark: isDark,
                       borderColor: borderColor,
                       title: 'የትምህርት ደረጃ (Education Level)',
-                      icon: Iconsax.book_1,
+                      icon: Icons.menu_book_rounded,
                       primary: primary,
                       textPrimary: textPrimary,
                       children: [
                         _buildTextField(
                           controller: _spiritualEducationController,
                           label: '1. መንፈሳዊ ትምህርት ደረጃ (Spiritual)',
-                          icon: Iconsax.book,
+                          icon: Icons.auto_stories_outlined,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _academicLevelController,
                           label: '2. ዓለማዊ ትምህርት ደረጃ (Secular)',
-                          icon: Iconsax.teacher,
+                          icon: Icons.school_outlined,
                         ),
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _abinetEducationController,
                           label: '3. የአብነት ትምህርት (Abinet Education)',
-                          icon: Iconsax.scroll,
+                          icon: Icons.history_edu_outlined,
                         ),
                       ],
                     ),
@@ -702,19 +710,22 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                     _buildSubGroupBox(
                       isDark: isDark,
                       borderColor: borderColor,
-                      title: 'የአገልግሎት ክፍል (Service Department)',
-                      icon: Iconsax.category,
+                      title: 'የአገልግሎት ክፍል',
+                      icon: Icons.grid_view_rounded,
                       primary: primary,
                       textPrimary: textPrimary,
                       children: [
                         DropdownButtonFormField<String>(
                           initialValue: _selectedDepartment,
+                          isExpanded: true,
                           decoration: _inputDecoration(
-                              '1. የሚያገለግሉበት ክፍል (Serving Dept.)',
-                              Iconsax.category),
+                              '1. የሚያገለግሉበት ክፍል',
+                              Icons.grid_view_rounded),
                           items: _departments
-                              .map((d) =>
-                                  DropdownMenuItem(value: d, child: Text(d)))
+                              .map((d) => DropdownMenuItem(
+                                  value: d,
+                                  child:
+                                      Text(d, overflow: TextOverflow.ellipsis)))
                               .toList(),
                           onChanged: (v) =>
                               setState(() => _selectedDepartment = v),
@@ -722,18 +733,21 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                         const SizedBox(height: 12),
                         _buildTextField(
                           controller: _subDepartmentController,
-                          label: '2. ንዑስ የሆኑበት ክፍል (Sub-Department)',
-                          icon: Iconsax.hierarchy,
+                          label: '2. ንዑስ የሆኑበት ክፍል',
+                          icon: Icons.account_tree_outlined,
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<String>(
                           initialValue: _desiredServiceDepartment,
+                          isExpanded: true,
                           decoration: _inputDecoration(
-                              '3. ሊያገለግሉበት የሚፈልጉት ክፍል (Desired Dept.)',
-                              Iconsax.star),
+                              '3. ሊያገለግሉበት የሚፈልጉት ክፍል',
+                              Icons.star_outline_rounded),
                           items: _departments
-                              .map((d) =>
-                                  DropdownMenuItem(value: d, child: Text(d)))
+                              .map((d) => DropdownMenuItem(
+                                  value: d,
+                                  child:
+                                      Text(d, overflow: TextOverflow.ellipsis)))
                               .toList(),
                           onChanged: (v) =>
                               setState(() => _desiredServiceDepartment = v),
@@ -743,15 +757,15 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                     const SizedBox(height: 14),
                     _buildTextField(
                       controller: _talentController,
-                      label: 'ተሰጥኦ (Talent / Skills)',
-                      icon: Iconsax.magic_star,
+                      label: 'ተሰጥኦ',
+                      icon: Icons.auto_awesome_outlined,
                       maxLines: 2,
                     ),
                     const SizedBox(height: 14),
                     _buildTextField(
                       controller: _futureGoalController,
-                      label: 'የወደፊት አላማ (Future Goal)',
-                      icon: Iconsax.flag,
+                      label: 'የወደፊት አላማ',
+                      icon: Icons.flag_outlined,
                       maxLines: 2,
                     ),
                   ],
@@ -771,7 +785,7 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                     _buildTextField(
                       controller: _passwordController,
                       label: 'መጀመሪያ የይለፍ ቃል (ባዶ ከተተወ በራስ-ሰር ይፈጠራል)',
-                      icon: Iconsax.lock,
+                      icon: Icons.lock_outline_rounded,
                       validator: (v) {
                         if (v != null &&
                             v.trim().isNotEmpty &&
@@ -807,7 +821,7 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Iconsax.user_add, size: 20),
+                        : const Icon(Icons.person_add_alt_1_rounded, size: 20),
                     label: Text(
                       _isSubmitting
                           ? 'በመመዝገብ ላይ...'

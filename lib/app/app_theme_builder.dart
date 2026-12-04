@@ -1,10 +1,11 @@
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Builds the unified Material 3 ThemeData for Light and Dark modes
-/// using the Sanctuary Royal Blue & Antique Gold palette.
+/// Builds the unified Material 3 ThemeData for Light (Lalibela Rock)
+/// and Dark (Monolith Slate) modes.
 class AppThemeBuilder {
   AppThemeBuilder._();
 
@@ -12,6 +13,8 @@ class AppThemeBuilder {
     final brightness = isDark ? Brightness.dark : Brightness.light;
     final primaryColor =
         isDark ? ThemeProvider.darkPrimary : ThemeProvider.lightPrimary;
+    final onPrimaryColor =
+        isDark ? ThemeProvider.darkOnPrimary : ThemeProvider.lightOnPrimary;
     final accentColor =
         isDark ? ThemeProvider.darkAccent : ThemeProvider.lightAccent;
 
@@ -24,7 +27,9 @@ class AppThemeBuilder {
     final secondaryTextColor =
         isDark ? ThemeProvider.darkSubtle : ThemeProvider.lightSubtle;
     final inputFillColor =
-        isDark ? const Color(0xFF1A243B) : const Color(0xFFFFFFFF);
+        isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final borderColor =
+        isDark ? AppColors.darkBorder : AppColors.borderColor;
     final appBarColor = isDark ? ThemeProvider.darkSurface : primaryColor;
     const appBarTextColor = Colors.white;
 
@@ -42,7 +47,7 @@ class AppThemeBuilder {
         brightness: brightness,
         surface: scaffoldBg,
         onSurface: textColor,
-        onPrimary: Colors.white,
+        onPrimary: onPrimaryColor,
         onSecondary: primaryColor,
       ),
       scaffoldBackgroundColor: scaffoldBg,
@@ -54,9 +59,9 @@ class AppThemeBuilder {
         scrolledUnderElevation: isDark ? 0 : 2,
         systemOverlayStyle:
             isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        titleTextStyle: GoogleFonts.poppins(
+        titleTextStyle: GoogleFonts.notoSansEthiopic(
           color: appBarTextColor,
-          fontSize: 20,
+          fontSize: 19,
           fontWeight: FontWeight.w600,
         ),
         iconTheme: const IconThemeData(color: Colors.white),
@@ -65,20 +70,22 @@ class AppThemeBuilder {
         labelColor: Colors.white,
         unselectedLabelColor: Colors.white70,
         indicatorColor: accentColor,
-        labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-        unselectedLabelStyle: GoogleFonts.poppins(),
+        labelStyle: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.bold),
+        unselectedLabelStyle: GoogleFonts.notoSansEthiopic(),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: isDark ? const Color(0xFF2563EB) : primaryColor,
-          foregroundColor: Colors.white,
+          backgroundColor: primaryColor,
+          foregroundColor: onPrimaryColor,
           elevation: 0,
           minimumSize: const Size(88, 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle:
-              GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
+          textStyle: GoogleFonts.notoSansEthiopic(
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -86,15 +93,11 @@ class AppThemeBuilder {
         fillColor: inputFillColor,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-          ),
+          borderSide: BorderSide(color: borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
-          ),
+          borderSide: BorderSide(color: borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -106,17 +109,19 @@ class AppThemeBuilder {
       ),
       textTheme: baseTextTheme
           .copyWith(
-            bodyLarge: GoogleFonts.poppins(color: textColor, height: 1.5),
-            bodyMedium: GoogleFonts.poppins(color: textColor, height: 1.5),
-            titleLarge: GoogleFonts.poppins(
+            bodyLarge:
+                GoogleFonts.notoSansEthiopic(color: textColor, height: 1.5),
+            bodyMedium:
+                GoogleFonts.notoSansEthiopic(color: textColor, height: 1.5),
+            titleLarge: GoogleFonts.notoSerifEthiopic(
               color: textColor,
               fontWeight: FontWeight.bold,
             ),
-            titleMedium: GoogleFonts.poppins(
+            titleMedium: GoogleFonts.notoSansEthiopic(
               color: textColor,
               fontWeight: FontWeight.w600,
             ),
-            headlineSmall: GoogleFonts.poppins(
+            headlineSmall: GoogleFonts.notoSerifEthiopic(
               color: textColor,
               fontWeight: FontWeight.bold,
             ),
@@ -131,19 +136,16 @@ class AppThemeBuilder {
         shadowColor: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: isDark ? const Color(0xFF2E3A4E) : const Color(0xFFE2E8F0),
-            width: 1,
-          ),
+          side: BorderSide(color: borderColor, width: 1),
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: isDark ? surfaceColor : Colors.white,
+        backgroundColor: surfaceColor,
         selectedItemColor: isDark ? accentColor : primaryColor,
         unselectedItemColor: secondaryTextColor,
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: isDark ? surfaceColor : Colors.white,
+        backgroundColor: surfaceColor,
         selectedIconTheme:
             IconThemeData(color: isDark ? accentColor : primaryColor),
         unselectedIconTheme: IconThemeData(color: secondaryTextColor),

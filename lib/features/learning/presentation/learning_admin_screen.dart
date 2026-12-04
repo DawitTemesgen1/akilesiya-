@@ -13,6 +13,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 
 // --- Amharic Localization Strings for Learning Admin Hub ---
 // Localized Learning Admin Hub
@@ -61,7 +62,36 @@ class LearningContent {
 // ==========================================================
 class LearningAdminHubScreen extends StatelessWidget {
   final VoidCallback onDataChanged;
-  const LearningAdminHubScreen({super.key, required this.onDataChanged});
+  final bool embedded;
+  const LearningAdminHubScreen({
+    super.key,
+    required this.onDataChanged,
+    this.embedded = false,
+  });
+
+  /// Opens the uniform Learning Section Admin Promotion page.
+  static void openPromoteAdminsPage(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(
+            iconTheme: IconThemeData(color: theme.colorScheme.onSurface),
+            title: Text(
+              l10n.learningAdminTabPromoteAdmins,
+              style: GoogleFonts.notoSerifEthiopic(
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
+            ),
+          ),
+          body: const _PromoteAdminsTab(),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,47 +99,28 @@ class LearningAdminHubScreen extends StatelessWidget {
     final userProvider = context.watch<UserProvider>();
     final isSuperiorAdmin = userProvider.roles.contains('superior_admin');
 
-    // SUPERIOR ADMIN gets the full-featured tabbed view
-    if (isSuperiorAdmin) {
-      return DefaultTabController(
-        length: 2,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.learningAdminHubTitle,
-                style: GoogleFonts.notoSansEthiopic(
-                    fontWeight: FontWeight.bold)), // Translated
-            bottom: TabBar(
-              indicatorColor: AppTheme.accent,
-              tabs: [
-                Tab(
-                    icon: const Icon(Iconsax.document),
-                    text: l10n.learningAdminTabManageContent), // Translated
-                Tab(
-                    icon: const Icon(Iconsax.user_add),
-                    text: l10n.learningAdminTabPromoteAdmins), // Translated
+    return Scaffold(
+      appBar: embedded
+          ? null
+          : AppBar(
+              title: Text(
+                l10n.learningAdminHubTitle,
+                style: GoogleFonts.notoSerifEthiopic(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                ),
+              ),
+              actions: [
+                if (isSuperiorAdmin)
+                  AdminUxHelpers.sectionAdminAction(
+                    context: context,
+                    tooltip: l10n.learningAdminTabPromoteAdmins,
+                    onPressed: () => openPromoteAdminsPage(context),
+                  ),
               ],
             ),
-          ),
-          body: TabBarView(
-            children: [
-              _ManageContentTab(onDataChanged: onDataChanged),
-              const _PromoteAdminsTab(),
-            ],
-          ),
-        ),
-      );
-    }
-    // REGULAR LEARNING ADMIN gets only the content management view
-    else {
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.learningAdminManageContentTitle,
-              style: GoogleFonts.notoSansEthiopic(
-                  fontWeight: FontWeight.bold)), // Translated
-        ),
-        body: _ManageContentTab(onDataChanged: onDataChanged),
-      );
-    }
+      body: _ManageContentTab(onDataChanged: onDataChanged),
+    );
   }
 }
 

@@ -1,5 +1,7 @@
 import 'dart:developer' as developer;
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/profile_config_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
 import 'package:amde_haymanot_abalat_guday/features/profile/data/profile_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/auth/data/auth_service.dart';
@@ -7,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 
 import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -86,11 +87,20 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
     _parentNameController = TextEditingController(text: profile['parent_name']);
     _parentPhoneController =
         TextEditingController(text: profile['parent_phone_number']);
-    _gender = profile['gender'];
+    final rawGender = profile['gender']?.toString().trim() ?? '';
+    if (rawGender.toLowerCase() == 'male' || rawGender == 'ወንድ') {
+      _gender = 'Male';
+    } else if (rawGender.toLowerCase() == 'female' || rawGender == 'ሴት') {
+      _gender = 'Female';
+    } else {
+      _gender = null;
+    }
     _dob = (profile['dob'] != null && profile['dob'].toString().isNotEmpty)
         ? DateTime.tryParse(profile['dob'].toString())
         : null;
-    _spiritualClass = profile['spiritual_class'];
+    final rawClass = profile['spiritual_class']?.toString().trim();
+    _spiritualClass =
+        (rawClass != null && rawClass.isNotEmpty) ? rawClass : null;
 
     // 2. Group Saved Values by Field ID
     final rawCustomValues = profile['custom_field_values'];
@@ -265,153 +275,213 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final profileConfig = context.watch<ProfileConfigProvider>();
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onPrimary = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
 
     if (!_isInitialized) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        backgroundColor: bgColor,
+        body: Center(child: CircularProgressIndicator(color: primary)),
+      );
     }
 
     return Scaffold(
+      backgroundColor: bgColor,
       appBar: AppBar(
-          title: Text(AppLocalizations.of(context)!.profileEditTitle,
-              style: TextStyle(
-                  color: Theme.of(context).appBarTheme.foregroundColor)),
-          backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
-          foregroundColor: Theme.of(context).appBarTheme.foregroundColor),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
-            _buildSectionHeader(
-                AppLocalizations.of(context)!.profilePersonalInfo),
-            if (profileConfig.isWidgetVisible('full_name'))
-              _buildTextFormField(_fullNameController,
-                  AppLocalizations.of(context)!.profileFullName, Iconsax.user),
-            if (profileConfig.isWidgetVisible('christian_name'))
-              _buildTextFormField(
-                  _christianNameController,
-                  AppLocalizations.of(context)!.profileChristianName,
-                  Iconsax.user_tag),
-            if (profileConfig.isWidgetVisible('mother_name'))
-              _buildTextFormField(
-                  _motherNameController,
-                  AppLocalizations.of(context)!.profileMotherName,
-                  Iconsax.woman),
-            if (profileConfig.isWidgetVisible('phone_number'))
-              _buildTextFormField(
-                  _phoneController,
-                  AppLocalizations.of(context)!.profilePhoneNumber,
-                  Iconsax.call,
-                  keyboardType: TextInputType.phone),
-            if (profileConfig.isWidgetVisible('gender'))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16.0),
-                child: DropdownButtonFormField<String>(
-                    initialValue:
-                        _gender, // Ensure this matches one of the values below
-                    decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!.profileGender,
-                        prefixIcon: const Icon(Iconsax.people),
-                        border: const OutlineInputBorder()),
-                    items: [
-                      DropdownMenuItem(
-                          value: 'Male',
-                          child: Text(
-                              AppLocalizations.of(context)!.profileGenderMale)),
-                      DropdownMenuItem(
-                          value: 'Female',
-                          child: Text(AppLocalizations.of(context)!
-                              .profileGenderFemale)),
-                    ],
-                    onChanged: (val) => setState(() => _gender = val)),
+        backgroundColor: bgColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: Padding(
+          padding: const EdgeInsets.all(8),
+          child: IconButton(
+            style: IconButton.styleFrom(
+              backgroundColor: surface,
+              side: BorderSide(color: border),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(11),
               ),
-            if (profileConfig.isWidgetVisible('dob')) _buildDatePicker(),
-
-            // Personal Tab Custom Fields
-            ..._buildCategorizedCustomFields('PERSONAL'),
-
-            _buildSectionHeader(
-                AppLocalizations.of(context)!.profileSpiritualAcademic),
-            if (profileConfig.isWidgetVisible('confession_father_name'))
-              _buildTextFormField(
-                  _confessionFatherController,
-                  AppLocalizations.of(context)!.profileConfessionFather,
-                  Iconsax.user_square),
-            if (profileConfig.isWidgetVisible('spiritual_class'))
-              _buildDropdownFormField(
-                  value: _spiritualClass,
-                  label:
-                      AppLocalizations.of(context)!.profileSpiritualClassLabel,
-                  icon: Iconsax.teacher,
-                  items: spiritualClassOptions,
-                  onChanged: (val) => setState(() => _spiritualClass = val),
-                  itemBuilder: (item) {
-                    final level = item.replaceAll('ኛ ክፍል', '');
-                    return AppLocalizations.of(context)!
-                        .profileSpiritualGrade(level);
-                  }),
-            if (profileConfig.isWidgetVisible('academic_level'))
-              _buildTextFormField(
-                  _academicLevelController,
-                  AppLocalizations.of(context)!.profileAcademicLevel,
-                  Iconsax.rulerpen),
-            if (profileConfig.isWidgetVisible('kifil'))
-              _buildTextFormField(_kifilController,
-                  AppLocalizations.of(context)!.profileKifil, Iconsax.people),
-
-            // Spiritual Custom Fields
-            ..._buildCategorizedCustomFields('SPIRITUAL'),
-
-            _buildSectionHeader(
-                AppLocalizations.of(context)!.profileGuardianInfo),
-            if (profileConfig.isWidgetVisible('parent_name'))
-              _buildTextFormField(
-                  _parentNameController,
-                  AppLocalizations.of(context)!.profileGuardianName,
-                  Iconsax.user_cirlce_add),
-            if (profileConfig.isWidgetVisible('parent_phone_number'))
-              _buildTextFormField(
-                  _parentPhoneController,
-                  AppLocalizations.of(context)!.profileGuardianPhone,
-                  Iconsax.call_calling,
-                  keyboardType: TextInputType.phone),
-
-            // Family & Learning (Education) Tab Custom Fields
-            ..._buildCategorizedCustomFields('FAMILY'),
-            ..._buildCategorizedCustomFields('EDUCATION'),
-
-            // Uncategorized Custom Fields
-            ..._buildCategorizedCustomFields(null),
-
-            if (_isLoadingFields)
-              const Center(
-                  child: Padding(
-                      padding: EdgeInsets.all(8.0),
-                      child: CircularProgressIndicator())),
-
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              icon: _isSaving
-                  ? const SizedBox.shrink()
-                  : const Icon(Iconsax.save_2, color: Colors.black),
-              onPressed: _isSaving ? null : _submitForm,
-              label: _isSaving
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                              Theme.of(context).colorScheme.primary)),
-                    )
-                  : Text(AppLocalizations.of(context)!.profileSaveChanges,
-                      style: const TextStyle(color: Colors.black)),
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.secondary,
-                  foregroundColor: Colors.black, // Ensure text is visible
-                  padding: const EdgeInsets.symmetric(vertical: 16)),
             ),
-          ],
+            icon: Icon(Icons.close_rounded, size: 20, color: textPrimary),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        title: Text(
+          AppLocalizations.of(context)!.profileEditTitle,
+          style: GoogleFonts.notoSerifEthiopic(
+            color: textPrimary,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        centerTitle: false,
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
+              children: [
+                _buildSectionHeader(
+                    AppLocalizations.of(context)!.profilePersonalInfo),
+                if (profileConfig.isWidgetVisible('full_name'))
+                  _buildTextFormField(
+                      _fullNameController,
+                      AppLocalizations.of(context)!.profileFullName,
+                      Icons.person_outline_rounded),
+                if (profileConfig.isWidgetVisible('christian_name'))
+                  _buildTextFormField(
+                      _christianNameController,
+                      AppLocalizations.of(context)!.profileChristianName,
+                      Icons.favorite_outline_rounded),
+                if (profileConfig.isWidgetVisible('mother_name'))
+                  _buildTextFormField(
+                      _motherNameController,
+                      AppLocalizations.of(context)!.profileMotherName,
+                      Icons.person_2_outlined),
+                if (profileConfig.isWidgetVisible('phone_number'))
+                  _buildTextFormField(
+                      _phoneController,
+                      AppLocalizations.of(context)!.profilePhoneNumber,
+                      Icons.phone_outlined,
+                      keyboardType: TextInputType.phone),
+                if (profileConfig.isWidgetVisible('gender'))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16.0),
+                    child: DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _gender,
+                        decoration: InputDecoration(
+                            labelText:
+                                AppLocalizations.of(context)!.profileGender,
+                            prefixIcon: const Icon(Icons.wc_rounded),
+                            border: const OutlineInputBorder()),
+                        items: [
+                          DropdownMenuItem(
+                              value: 'Male',
+                              child: Text(AppLocalizations.of(context)!
+                                  .profileGenderMale)),
+                          DropdownMenuItem(
+                              value: 'Female',
+                              child: Text(AppLocalizations.of(context)!
+                                  .profileGenderFemale)),
+                        ],
+                        onChanged: (val) => setState(() => _gender = val)),
+                  ),
+                if (profileConfig.isWidgetVisible('dob')) _buildDatePicker(),
+
+                // Personal Tab Custom Fields
+                ..._buildCategorizedCustomFields('PERSONAL'),
+
+                _buildSectionHeader(
+                    AppLocalizations.of(context)!.profileSpiritualAcademic),
+                if (profileConfig.isWidgetVisible('confession_father_name'))
+                  _buildTextFormField(
+                      _confessionFatherController,
+                      AppLocalizations.of(context)!.profileConfessionFather,
+                      Icons.person_pin_outlined),
+                if (profileConfig.isWidgetVisible('spiritual_class'))
+                  _buildDropdownFormField(
+                      value: _spiritualClass,
+                      label: AppLocalizations.of(context)!
+                          .profileSpiritualClassLabel,
+                      icon: Icons.auto_stories_outlined,
+                      items: spiritualClassOptions,
+                      onChanged: (val) => setState(() => _spiritualClass = val),
+                      itemBuilder: (item) {
+                        final level = item.replaceAll('ኛ ክፍል', '');
+                        return AppLocalizations.of(context)!
+                            .profileSpiritualGrade(level);
+                      }),
+                if (profileConfig.isWidgetVisible('academic_level'))
+                  _buildTextFormField(
+                      _academicLevelController,
+                      AppLocalizations.of(context)!.profileAcademicLevel,
+                      Icons.school_outlined),
+                if (profileConfig.isWidgetVisible('kifil'))
+                  _buildTextFormField(
+                      _kifilController,
+                      AppLocalizations.of(context)!.profileKifil,
+                      Icons.groups_outlined),
+
+                // Spiritual Custom Fields
+                ..._buildCategorizedCustomFields('SPIRITUAL'),
+
+                _buildSectionHeader(
+                    AppLocalizations.of(context)!.profileGuardianInfo),
+                if (profileConfig.isWidgetVisible('parent_name'))
+                  _buildTextFormField(
+                      _parentNameController,
+                      AppLocalizations.of(context)!.profileGuardianName,
+                      Icons.person_add_alt_1_outlined),
+                if (profileConfig.isWidgetVisible('parent_phone_number'))
+                  _buildTextFormField(
+                      _parentPhoneController,
+                      AppLocalizations.of(context)!.profileGuardianPhone,
+                      Icons.phone_in_talk_outlined,
+                      keyboardType: TextInputType.phone),
+
+                // Family & Learning (Education) Tab Custom Fields
+                ..._buildCategorizedCustomFields('FAMILY'),
+                ..._buildCategorizedCustomFields('EDUCATION'),
+
+                // Uncategorized Custom Fields
+                ..._buildCategorizedCustomFields(null),
+
+                if (_isLoadingFields)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: CircularProgressIndicator(color: primary),
+                    ),
+                  ),
+
+                const SizedBox(height: 20),
+                SizedBox(
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    icon: _isSaving
+                        ? const SizedBox.shrink()
+                        : Icon(Icons.check_rounded, color: onPrimary, size: 20),
+                    onPressed: _isSaving ? null : _submitForm,
+                    label: _isSaving
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: onPrimary,
+                            ),
+                          )
+                        : Text(
+                            AppLocalizations.of(context)!.profileSaveChanges,
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: onPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: onPrimary,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -470,7 +540,7 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
               display = opt?['option_value'] ?? currentValue.toString();
             }
           }
-          return _buildReadOnlyField(label, display, Iconsax.security_user);
+          return _buildReadOnlyField(label, display, Icons.lock_outline_rounded);
         }
 
         // A. MULTISELECT or CHECKBOX (Group Selection)
@@ -586,12 +656,13 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
         return Padding(
           padding: const EdgeInsets.only(bottom: 16.0),
           child: DropdownButtonFormField<String>(
+            isExpanded: true,
             key: ValueKey('dropdown_$fieldId'),
             initialValue: val,
             decoration: InputDecoration(
                 labelText: label,
                 border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Iconsax.document_filter)),
+                prefixIcon: const Icon(Icons.list_alt_rounded)),
             items: [
               DropdownMenuItem(
                   value: null,
@@ -615,7 +686,7 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
           return _buildReadOnlyField(
               field['name'],
               _selectedCustomFieldValues[fieldId]?.toString() ?? "Not Set",
-              Iconsax.calendar);
+              Icons.calendar_today_rounded);
         }
         return Padding(
           padding: const EdgeInsets.only(bottom: 16.0),
@@ -628,9 +699,9 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
             decoration: InputDecoration(
               labelText: field['name'],
               border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Iconsax.calendar),
+              prefixIcon: const Icon(Icons.calendar_today_rounded),
               suffixIcon: IconButton(
-                icon: const Icon(Iconsax.close_circle),
+                icon: const Icon(Icons.close_rounded),
                 onPressed: () {
                   setState(() {
                     _selectedCustomFieldValues[fieldId] = null;
@@ -673,7 +744,7 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
 
         if (isManagedByAdmin) {
           return _buildReadOnlyField(field['name'], boolValue ? "Yes" : "No",
-              Iconsax.toggle_on_circle);
+              Icons.toggle_on_outlined);
         }
 
         return Padding(
@@ -686,7 +757,7 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
                 _selectedCustomFieldValues[fieldId] = value ? 'true' : 'false';
               });
             },
-            secondary: const Icon(Iconsax.toggle_on_circle),
+            secondary: const Icon(Icons.toggle_on_outlined),
           ),
         );
       }
@@ -696,7 +767,7 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
         return _buildReadOnlyField(
             field['name'],
             _selectedCustomFieldValues[fieldId]?.toString() ?? "Not Set",
-            Iconsax.security_user);
+            Icons.lock_outline_rounded);
       }
 
       return Padding(
@@ -709,7 +780,7 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
               labelText: field['name'],
               border: const OutlineInputBorder(),
               prefixIcon:
-                  Icon(isTextArea ? Iconsax.document_text : Iconsax.edit_2)),
+                  Icon(isTextArea ? Icons.notes_rounded : Icons.edit_outlined)),
           onChanged: (value) {
             setState(() {
               _selectedCustomFieldValues[fieldId] = value;
@@ -768,24 +839,51 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
     String Function(String)? itemBuilder,
-  }) =>
-      Padding(
-          padding: const EdgeInsets.only(bottom: 16.0),
-          child: DropdownButtonFormField<String>(
-              initialValue: value,
-              decoration: InputDecoration(
-                  labelText: label,
-                  prefixIcon: Icon(icon),
-                  border: const OutlineInputBorder()),
-              items: items
-                  .map((item) => DropdownMenuItem(
-                      value: item,
-                      child:
-                          Text(itemBuilder != null ? itemBuilder(item) : item)))
-                  .toList(),
-              onChanged: onChanged));
+  }) {
+    final safeItems = <String>[
+      ...items,
+      if (value != null && value.isNotEmpty && !items.contains(value)) value,
+    ];
+    final safeValue =
+        (value != null && safeItems.contains(value)) ? value : null;
 
-  Widget _buildDatePicker() => Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: DropdownButtonFormField<String>(
+        isExpanded: true,
+        initialValue: safeValue,
+        decoration: InputDecoration(
+          labelText: label,
+          prefixIcon: Icon(icon),
+          border: const OutlineInputBorder(),
+        ),
+        items: safeItems
+            .map(
+              (item) => DropdownMenuItem(
+                value: item,
+                child: Text(
+                  itemBuilder != null ? itemBuilder(item) : item,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            )
+            .toList(),
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  Widget _buildDatePicker() {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+
+    return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: InkWell(
         onTap: () async {
@@ -803,14 +901,15 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
         },
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
+            color: surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade400),
+            border: Border.all(color: border),
           ),
           child: Row(
             children: [
-              const Icon(Iconsax.calendar_1, color: Colors.blueAccent),
+              Icon(Icons.calendar_today_rounded, color: primary, size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -818,26 +917,30 @@ class _UserEditProfileScreenState extends State<UserEditProfileScreen> {
                   children: [
                     Text(
                       AppLocalizations.of(context)!.profileSelectDob,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
+                      style: GoogleFonts.notoSansEthiopic(
+                        fontSize: 11.5,
+                        color: textSecondary,
                       ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       _dob == null
                           ? AppLocalizations.of(context)!.profileNotSet
                           : EthiopianDate.fromGregorian(_dob!).toString(),
                       style: GoogleFonts.notoSansEthiopic(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_drop_down, color: Colors.grey),
+              Icon(Icons.keyboard_arrow_down_rounded, color: textSecondary),
             ],
           ),
         ),
-      ));
+      ),
+    );
+  }
 }

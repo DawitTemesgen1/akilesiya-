@@ -1,20 +1,24 @@
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:provider/provider.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'dart:developer' as developer;
+
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SocialMediaUrlLauncher {
   static Future<void> launch(BuildContext context, String? url) async {
     if (url == null || url.isEmpty) return;
     try {
-      if (!await launchUrl(Uri.parse(url),
-          mode: LaunchMode.externalApplication)) {
+      if (!await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
         throw 'Could not launch $url';
       }
     } catch (e) {
-      developer.log("Error launching URL: $e", name: 'SocialMediaUrl');
+      developer.log('Error launching URL: $e', name: 'SocialMediaUrl');
     }
   }
 }
@@ -22,57 +26,65 @@ class SocialMediaUrlLauncher {
 class SocialMediaUrl extends StatelessWidget {
   const SocialMediaUrl({super.key});
 
-  Future<void> _launchURL(BuildContext context, String urlString) async {
-    await SocialMediaUrlLauncher.launch(context, urlString);
-  }
-
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        _buildSocialIcon(
-          context,
-          'https://youtube.com/@akilesiya',
-          FontAwesomeIcons.youtube,
-          Colors.red,
-        ),
-        _buildSocialIcon(
-          context,
-          'https://facebook.com/akilesiya',
-          FontAwesomeIcons.facebook,
-          Colors.blue,
-        ),
-        _buildSocialIcon(
-          context,
-          'https://instagram.com/akilesiya',
-          FontAwesomeIcons.instagram,
-          Colors.purple,
-        ),
-        _buildSocialIcon(
-          context,
-          'https://t.me/akilesiya',
-          FontAwesomeIcons.telegram,
-          Colors.lightBlue,
-        ),
-        _buildSocialIcon(
-          context,
-          'https://tiktok.com/@akilesiya',
-          FontAwesomeIcons.tiktok,
-          Provider.of<ThemeProvider>(context).getOnSurfaceColor(context),
-        ),
-      ],
-    );
-  }
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
 
-  Widget _buildSocialIcon(
-      BuildContext context, String url, FaIconData icon, Color color) {
-    return IconButton(
-      iconSize: 32.0,
-      onPressed: () => _launchURL(context, url),
-      icon: FaIcon(icon, color: color),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      constraints: const BoxConstraints(),
+    final items = [
+      (
+        url: 'https://youtube.com/@akilesiya',
+        icon: FontAwesomeIcons.youtube,
+        color: const Color(0xFFDC2626),
+      ),
+      (
+        url: 'https://facebook.com/akilesiya',
+        icon: FontAwesomeIcons.facebook,
+        color: const Color(0xFF2563EB),
+      ),
+      (
+        url: 'https://instagram.com/akilesiya',
+        icon: FontAwesomeIcons.instagram,
+        color: const Color(0xFFC026D3),
+      ),
+      (
+        url: 'https://t.me/akilesiya',
+        icon: FontAwesomeIcons.telegram,
+        color: const Color(0xFF0284C7),
+      ),
+      (
+        url: 'https://tiktok.com/@akilesiya',
+        icon: FontAwesomeIcons.tiktok,
+        color: textPrimary,
+      ),
+    ];
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 12,
+      runSpacing: 12,
+      children: items
+          .map(
+            (item) => InkWell(
+              borderRadius: BorderRadius.circular(13),
+              onTap: () => SocialMediaUrlLauncher.launch(context, item.url),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: border),
+                ),
+                alignment: Alignment.center,
+                child: FaIcon(item.icon, color: item.color, size: 20),
+              ),
+            ),
+          )
+          .toList(),
     );
   }
 }

@@ -1,12 +1,14 @@
 // lib/admin/customize_profile_view_screen.dart
 
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_service.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const Color primaryColor = Color.fromARGB(255, 1, 37, 100);
-const Color successColor = Color(0xFF198754);
-const Color dangerColor = Color(0xFFDC3545);
+const Color primaryColor = AppColors.primaryColor;
+const Color successColor = AppColors.successLight;
+const Color dangerColor = AppColors.dangerLight;
 
 // --- Master Configuration (keys remain in English for backend mapping) ---
 class ProfileWidgetConfig {
@@ -81,7 +83,8 @@ const Map<String, Map<String, String>> _widgetTranslations = {
 };
 
 class CustomizeProfileViewScreen extends StatefulWidget {
-  const CustomizeProfileViewScreen({super.key});
+  final bool embedded;
+  const CustomizeProfileViewScreen({super.key, this.embedded = false});
 
   @override
   State<CustomizeProfileViewScreen> createState() =>
@@ -126,35 +129,66 @@ class _CustomizeProfileViewScreenState
     final result =
         await UserAdminService.updateProfileSettings(_visibilitySettings);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(result['message'] ?? 'ስህተት ተፈጥሯል።'),
-        backgroundColor: result['success'] == true ? successColor : dangerColor,
-      ));
+      final ok = result['success'] == true;
+      AdminUxHelpers.showFeedback(
+        context,
+        message: ok
+            ? 'የመገለጫ እይታ ቅንብሮች ተቀምጠዋል።'
+            : (result['message']?.toString() ?? 'ስህተት ተፈጥሯል።'),
+        isError: !ok,
+      );
     }
     setState(() => _isSaving = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onAccent = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text('የመገለጫ እይታን አብጅ', style: GoogleFonts.notoSansEthiopic()),
-        backgroundColor: primaryColor,
-        actions: [
-          IconButton(
-            icon: _isSaving
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2.5),
-                  )
-                : const Icon(Icons.save),
-            onPressed: _isSaving ? null : _saveSettings,
-            tooltip: 'ቅንብሮችን አስቀምጥ',
-          )
-        ],
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text('የመገለጫ እይታን አብጅ',
+                  style: GoogleFonts.notoSerifEthiopic(
+                      fontWeight: FontWeight.w700)),
+              actions: [
+                IconButton(
+                  icon: _isSaving
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                              color: accent, strokeWidth: 2.5),
+                        )
+                      : Icon(Icons.save_rounded, color: accent),
+                  onPressed: _isSaving ? null : _saveSettings,
+                  tooltip: 'ቅንብሮችን አስቀምጥ',
+                )
+              ],
+            ),
+      floatingActionButton: widget.embedded
+          ? FloatingActionButton.extended(
+              heroTag: 'profile-view-save-fab',
+              onPressed: _isSaving ? null : _saveSettings,
+              backgroundColor: accent,
+              foregroundColor: onAccent,
+              icon: _isSaving
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          color: onAccent, strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_rounded),
+              label: Text(
+                'ቅንብሮችን አስቀምጥ',
+                style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.w700),
+              ),
+            )
+          : null,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView.builder(

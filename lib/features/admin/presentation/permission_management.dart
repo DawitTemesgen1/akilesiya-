@@ -785,10 +785,13 @@ class _ScreenManagerViewState extends State<ScreenManagerView> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedRoleName,
+                  isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'ሚና ይምረጡ',
                     labelStyle:
                         GoogleFonts.notoSansEthiopic(color: subtleTextColor),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 14),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                     enabledBorder: OutlineInputBorder(
@@ -801,9 +804,12 @@ class _ScreenManagerViewState extends State<ScreenManagerView> {
                   items: widget.allRoles
                       .map((r) => DropdownMenuItem<String>(
                             value: r['role_name'] as String,
-                            child: Text(r['display_name'] as String,
-                                style: GoogleFonts.notoSansEthiopic(
-                                    color: onSurfaceColor)),
+                            child: Text(
+                              r['display_name'] as String,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.notoSansEthiopic(
+                                  color: onSurfaceColor),
+                            ),
                           ))
                       .toList(),
                   onChanged: (value) {

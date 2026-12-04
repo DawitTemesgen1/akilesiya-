@@ -10,6 +10,7 @@ import 'package:animate_do/animate_do.dart';
 
 import 'package:iconsax/iconsax.dart';
 import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 
 // --- Models ---
 class LibraryUser {
@@ -295,9 +296,9 @@ class _LibraryManagementScreenState extends State<LibraryManagementScreen>
         iconTheme: IconThemeData(color: accentColor),
         actions: [
           if (canManageAdmins)
-            IconButton(
-              icon: const Icon(Iconsax.security_user),
-              tooltip: 'የቤተ-መጽሐፍት አስተዳዳሪዎችን ያቀናብሩ',
+            AdminUxHelpers.sectionAdminAction(
+              context: context,
+              tooltip: 'የቤተ-መጽሐፍት አስተዳዳሪዎችን አስተዳድር',
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(

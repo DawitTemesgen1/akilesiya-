@@ -7,7 +7,6 @@ import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:animate_do/animate_do.dart';
@@ -193,11 +192,11 @@ class _MemberDevelopmentHubScreenState extends State<MemberDevelopmentHubScreen>
           unselectedLabelColor: subtleTextColor,
           tabs: [
             Tab(
-                icon: const Icon(Iconsax.user),
+                icon: const Icon(Icons.person_outline_rounded),
                 text: AmharicStringsDevelopmentHub.tabMembers),
             if (_isSuperiorAdmin)
               Tab(
-                  icon: const Icon(Iconsax.user_tick),
+                  icon: const Icon(Icons.how_to_reg_outlined),
                   text: AmharicStringsDevelopmentHub.tabPermissions),
           ],
         ),
@@ -256,7 +255,7 @@ class _MemberDevelopmentHubScreenState extends State<MemberDevelopmentHubScreen>
               decoration: InputDecoration(
                 hintText: AmharicStringsDevelopmentHub.searchHint,
                 hintStyle: GoogleFonts.notoSansEthiopic(color: subtleTextColor),
-                prefixIcon: Icon(Iconsax.search_normal_1, color: primaryColor),
+                prefixIcon: Icon(Icons.search_rounded, color: primaryColor),
                 border: InputBorder.none,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -302,7 +301,7 @@ class _MemberDevelopmentHubScreenState extends State<MemberDevelopmentHubScreen>
                                 : null,
                             child: (user.avatarUrl == null ||
                                     user.avatarUrl!.isEmpty)
-                                ? Icon(Iconsax.user, color: primaryColor)
+                                ? Icon(Icons.person_outline_rounded, color: primaryColor)
                                 : null,
                           ),
                         ),
@@ -319,7 +318,7 @@ class _MemberDevelopmentHubScreenState extends State<MemberDevelopmentHubScreen>
                         style: GoogleFonts.notoSansEthiopic(
                             color: subtleTextColor, fontSize: 13),
                       ),
-                      trailing: Icon(Iconsax.arrow_right_3,
+                      trailing: Icon(Icons.chevron_right_rounded,
                           color: primaryColor, size: 18),
                       onTap: () {
                         context.push('/admin/member-development/notes', extra: {
@@ -392,7 +391,7 @@ class _MemberDevelopmentHubScreenState extends State<MemberDevelopmentHubScreen>
                         style: GoogleFonts.notoSansEthiopic(
                             color: subtleTextColor, fontSize: 12)),
                     trailing: IconButton(
-                      icon: const Icon(Iconsax.minus_cirlce,
+                      icon: const Icon(Icons.remove_circle_outline_rounded,
                           color: ThemeProvider.dangerColor),
                       onPressed: () => _updateRole(admin, role, 'remove'),
                       tooltip: AmharicStringsDevelopmentHub.removeRoleTooltip,
@@ -411,7 +410,7 @@ class _MemberDevelopmentHubScreenState extends State<MemberDevelopmentHubScreen>
             ),
             onPressed: () => _showAddAdminDialog(
                 role, primaryColor, surfaceColor, textColor, subtleTextColor),
-            icon: const Icon(Iconsax.add, size: 20),
+            icon: const Icon(Icons.add_rounded, size: 20),
             label: Text(AmharicStringsDevelopmentHub.addDevelopmentAdmin,
                 style:
                     GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.bold)),

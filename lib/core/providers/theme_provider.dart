@@ -18,11 +18,14 @@ class ThemeProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final savedMode = prefs.getString(_themeModeKey);
       if (savedMode != null) {
-        _themeMode = ThemeMode.values.firstWhere(
+        final loaded = ThemeMode.values.firstWhere(
           (mode) => mode.toString() == savedMode,
           orElse: () => ThemeMode.light,
         );
-        // Don't call notifyListeners here to avoid triggering rebuilds during init
+        if (_themeMode != loaded) {
+          _themeMode = loaded;
+          notifyListeners();
+        }
       }
     } catch (e) {
       // If loading fails, use light default
@@ -63,27 +66,29 @@ class ThemeProvider extends ChangeNotifier {
     return _themeMode == ThemeMode.dark;
   }
 
-  // Dark Theme Colors (Sanctuary Royal Blue & Antique Gold)
-  static const Color darkBackground = Color(0xFF0B1120); // Deep Midnight Canvas
-  static const Color darkSurface = Color(0xFF131C31); // Elevated Dark Card
-  static const Color darkPrimary = Color(0xFF60A5FA); // Crisp Sky Blue
-  static const Color darkAccent = Color(0xFFD4AF37); // Antique Gold
-  static const Color darkOnSurface = Color(0xFFF8FAFC);
-  static const Color darkSubtle = Color(0xFF94A3B8);
+  // Dark Theme Colors (Monolith Slate — ጥቁር ድንጋይ)
+  static const Color darkBackground = Color(0xFF0A0F15);
+  static const Color darkSurface = Color(0xFF131921);
+  static const Color darkPrimary = Color(0xFFA1A7AF);
+  static const Color darkOnPrimary = Color(0xFF10171F);
+  static const Color darkAccent = Color(0xFFD7A85B);
+  static const Color darkOnSurface = Color(0xFFEDF0F4);
+  static const Color darkSubtle = Color(0xFF92979E);
 
-  // Light Theme Colors (Sanctuary Royal Blue & Antique Gold)
-  static const Color lightBackground = Color(0xFFF8FAFC); // Crisp Canvas
-  static const Color lightSurface = Colors.white;
-  static const Color lightPrimary = Color(0xFF1B4B8A); // Sanctuary Royal Blue
-  static const Color lightAccent = Color(0xFFC89B3C); // Antique Gold Accent
-  static const Color lightOnSurface = Color(0xFF0F172A);
-  static const Color lightSubtle = Color(0xFF475569);
+  // Light Theme Colors (Lalibela Rock — ላሊበላ ቀይ)
+  static const Color lightBackground = Color(0xFFF9F3ED);
+  static const Color lightSurface = Color(0xFFFFFDFB);
+  static const Color lightPrimary = Color(0xFF8A1D18);
+  static const Color lightOnPrimary = Color(0xFFFFFFFF);
+  static const Color lightAccent = Color(0xFFAC7E2F);
+  static const Color lightOnSurface = Color(0xFF231613);
+  static const Color lightSubtle = Color(0xFF736764);
 
   // Common semantic colors
-  static const Color successColor = Color(0xFF10B981);
-  static const Color warningColor = Color(0xFFF59E0B);
-  static const Color dangerColor = Color(0xFFEF4444);
-  static const Color permissionColor = Color(0xFF3B82F6);
+  static const Color successColor = Color(0xFF107537);
+  static const Color warningColor = Color(0xFF7C5C0C);
+  static const Color dangerColor = Color(0xFF963D6C);
+  static const Color permissionColor = Color(0xFF0865A7);
 
   // Getters for current theme colors
   Color getBackgroundColor(BuildContext context) =>

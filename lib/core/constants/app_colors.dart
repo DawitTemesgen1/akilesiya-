@@ -1,52 +1,62 @@
 import 'package:flutter/material.dart';
 
-/// Enterprise Design System Color Tokens for Akilesiya
-/// Palette: Sanctuary Royal Blue & Antique Gold (Harmonized with Logo)
+/// Akilesiya Design Tokens — Generated from Brand Palette Studio
+/// Light: Lalibela Rock (ላሊበላ ቀይ)
+/// Dark:  Monolith Slate (ጥቁር ድንጋይ)
 class AppColors {
-  // --- Brand Primary (Sanctuary Royal Blue — matches Akilesiya logo) ---
-  static const Color primaryColor = Color(0xFF1B4B8A); // Sanctuary Royal Blue
-  static const Color primaryDark = Color(0xFF133666); // Deep Hover/Pressed Blue
-  static const Color primaryLight = Color(0xFF2B6CB0); // Soft Elevated Blue
-  static const Color primaryTint = Color(0xFFEFF6FF); // Soft Blue Surface Tint
+  // ── Light Theme (Lalibela Rock) ─────────────────────────────────
+  static const Color primaryColor = Color(0xFF8A1D18);
+  static const Color primaryDeep = Color(0xFF630000);
+  static const Color primarySoft = Color(0xFFFEE1DD);
+  static const Color onPrimary = Color(0xFFFFFFFF);
+  static const Color accentColor = Color(0xFFAC7E2F);
+  static const Color backgroundColor = Color(0xFFF9F3ED);
+  static const Color surfaceColor = Color(0xFFFFFDFB);
+  static const Color surfaceMuted = Color(0xFFECE4DC);
+  static const Color borderColor = Color(0xFFE0D8D0);
+  static const Color textPrimary = Color(0xFF231613);
+  static const Color textSecondary = Color(0xFF736764);
 
-  // --- Dark Mode Primary (High-Contrast Crisp Sky Blue) ---
-  static const Color darkPrimary = Color(0xFF60A5FA);
-  static const Color darkPrimaryButton = Color(0xFF2563EB);
+  // ── Dark Theme (Monolith Slate) ──────────────────────────────────
+  static const Color darkPrimary = Color(0xFFA1A7AF);
+  static const Color darkPrimarySoft = Color(0xFF262D37);
+  static const Color darkOnPrimary = Color(0xFF10171F);
+  static const Color accentDark = Color(0xFFD7A85B);
+  static const Color darkBackground = Color(0xFF0A0F15);
+  static const Color darkSurface = Color(0xFF131921);
+  static const Color darkSurface2 = Color(0xFF1E242C);
+  static const Color darkBorder = Color(0xFF2A3037);
+  static const Color textDarkPrimary = Color(0xFFEDF0F4);
+  static const Color textDarkSecondary = Color(0xFF92979E);
 
-  // --- Restrained Accent (Antique Gold — max 10% usage for badges/highlights) ---
-  static const Color accentColor = Color(0xFFC89B3C); // Antique Gold
-  static const Color accentDark = Color(0xFFD4AF37); // Dark-Mode Gold
-  static const Color accentSubdued = Color(0xFFFEF3C7); // Soft Gold Pill Tint
+  // ── Semantic Status (Light / Dark) ───────────────────────────────
+  static const Color successLight = Color(0xFF107537);
+  static const Color successDark = Color(0xFF7EC78D);
+  static const Color infoLight = Color(0xFF0865A7);
+  static const Color infoDark = Color(0xFF75B9F5);
+  static const Color warningLight = Color(0xFF7C5C0C);
+  static const Color warningDark = Color(0xFFDBA95E);
+  static const Color dangerLight = Color(0xFF963D6C);
+  static const Color dangerDark = Color(0xFFF1978E);
 
-  // --- Light Mode Surfaces ---
-  static const Color backgroundColor = Color(0xFFF8FAFC); // Crisp Slate-50 Canvas
-  static const Color surfaceColor = Color(0xFFFFFFFF); // Pure White Cards
-  static const Color surfaceElevated = Color(0xFFFFFFFF);
-  static const Color inputFillLight = Color(0xFFF1F5F9); // Slate-100 Input Fill
-
-  // --- Dark Mode Surfaces ---
-  static const Color darkBackground = Color(0xFF0B1120); // Deep Midnight Canvas
-  static const Color darkSurface = Color(0xFF131C31); // Elevated Dark Card
-  static const Color darkSurfaceElevated = Color(0xFF1E293B);
-  static const Color inputFillDark = Color(0xFF1A243B);
-
-  // --- Borders & Dividers (1px Hairline Strokes) ---
-  static const Color borderLight = Color(0xFFE2E8F0); // Slate-200
-  static const Color borderSubtle = Color(0xFFF1F5F9); // Slate-100
-  static const Color borderDark = Color(0xFF1E293B); // Slate-800
-  static const Color dividerColor = Color(0xFFE2E8F0);
-
-  // --- Typography ---
-  static const Color textPrimary = Color(0xFF0F172A); // Slate-900
-  static const Color textSecondary = Color(0xFF475569); // Slate-600
-  static const Color textMuted = Color(0xFF94A3B8); // Slate-400
-  static const Color textDarkPrimary = Color(0xFFF8FAFC); // Slate-50
-  static const Color textDarkSecondary = Color(0xFF94A3B8); // Slate-400
-  static const Color disabledColor = Color(0xFFCBD5E1); // Slate-300
-
-  // --- Semantic Status Colors ---
-  static const Color successColor = Color(0xFF10B981); // Emerald
-  static const Color errorColor = Color(0xFFEF4444); // Coral Red
-  static const Color warningColor = Color(0xFFF59E0B); // Warm Amber
-  static const Color infoColor = Color(0xFF3B82F6); // Calm Blue
+  // ── Compatibility Aliases for Existing Screens ───────────────────
+  static const Color primaryDark = primaryDeep;
+  static const Color primaryLight = Color(0xFFA82C26);
+  static const Color primaryTint = primarySoft;
+  static const Color darkPrimaryButton = darkPrimary;
+  static const Color accentSubdued = Color(0xFFF6EFE0);
+  static const Color surfaceElevated = surfaceColor;
+  static const Color darkSurfaceElevated = darkSurface2;
+  static const Color inputFillLight = surfaceColor;
+  static const Color inputFillDark = darkSurface;
+  static const Color borderLight = borderColor;
+  static const Color borderSubtle = surfaceMuted;
+  static const Color borderDark = darkBorder;
+  static const Color dividerColor = borderColor;
+  static const Color textMuted = Color(0xFF928581);
+  static const Color disabledColor = Color(0xFFD2C8BF);
+  static const Color successColor = successLight;
+  static const Color errorColor = dangerLight;
+  static const Color warningColor = warningLight;
+  static const Color infoColor = infoLight;
 }

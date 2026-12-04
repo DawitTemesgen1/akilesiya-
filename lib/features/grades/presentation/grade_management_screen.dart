@@ -16,7 +16,9 @@ import 'package:amde_haymanot_abalat_guday/features/grades/data/batch_service.da
 import 'package:amde_haymanot_abalat_guday/features/grades/data/grade_service.dart';
 import 'package:amde_haymanot_abalat_guday/core/storage/sync_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_service.dart';
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/core/widgets/sync_status_indicator.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 
 // --- የዩአይ ገጽታ ቋሚዎች ---
 const Color kDefaultPrimaryColor = Color(0xFF050511); // Dark Background
@@ -73,16 +75,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen>
   @override
   void initState() {
     super.initState();
-    final userProvider = context.read<UserProvider>();
-    final bool isSuperiorAdmin = userProvider.roles.contains('superior_admin');
-    final bool isGradeAdmin = userProvider.roles.contains('grade_admin');
-
-    int tabCount = 0;
-    if (isSuperiorAdmin || isGradeAdmin) tabCount = 2;
-    if (isSuperiorAdmin) tabCount = 3;
-
-    _tabController =
-        TabController(length: tabCount > 0 ? tabCount : 1, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -125,8 +118,8 @@ class _GradeManagementScreenState extends State<GradeManagementScreen>
     final bool isReadOnly = !isGradeAdmin;
 
     tabs.addAll([
-      const Tab(icon: Icon(Iconsax.edit), text: 'ውጤት ያስገቡ'),
-      const Tab(icon: Icon(Iconsax.people), text: 'ቡድኖችን ያቀናብሩ'),
+      const Tab(icon: Icon(Icons.edit_note_rounded), text: 'ውጤት ያስገቡ'),
+      const Tab(icon: Icon(Icons.groups_rounded), text: 'ቡድኖችን ያቀናብሩ'),
     ]);
     tabViews.addAll([
       GradeEntryView(key: _gradeEntryViewStateKey, isReadOnly: isReadOnly),
@@ -135,12 +128,6 @@ class _GradeManagementScreenState extends State<GradeManagementScreen>
               _gradeEntryViewStateKey.currentState?.refreshData(),
           isReadOnly: isReadOnly),
     ]);
-
-    if (isSuperiorAdmin) {
-      tabs.add(const Tab(
-          icon: Icon(Iconsax.security_user), text: 'አስተዳዳሪዎችን ያቀናብሩ'));
-      tabViews.add(const AdminManagementView());
-    }
 
     if (_tabController.length != tabs.length) {
       _tabController = TabController(length: tabs.length, vsync: this);
@@ -153,16 +140,49 @@ class _GradeManagementScreenState extends State<GradeManagementScreen>
           return [
             SliverAppBar(
               title: Text('የትምህርት ውጤት አስተዳደር',
-                  style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold, color: onSurfaceColor)),
+                  style: GoogleFonts.notoSerifEthiopic(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18,
+                      color: onSurfaceColor)),
               actions: [
+                if (isSuperiorAdmin)
+                  AdminUxHelpers.sectionAdminAction(
+                    context: context,
+                    tooltip: 'የውጤት ክፍል አስተዳዳሪዎችን አስተዳድር',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            backgroundColor: primaryColor,
+                            appBar: AppBar(
+                              backgroundColor: primaryColor,
+                              foregroundColor: onSurfaceColor,
+                              iconTheme: IconThemeData(color: onSurfaceColor),
+                              elevation: 0,
+                              title: Text(
+                                'የውጤት ክፍል አስተዳዳሪዎች',
+                                style: GoogleFonts.notoSerifEthiopic(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 18,
+                                  color: onSurfaceColor,
+                                ),
+                              ),
+                            ),
+                            body: const AdminManagementView(),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 16),
+                  padding: const EdgeInsets.only(right: 12),
                   child: Center(child: SyncStatusIndicator(compact: true)),
                 ),
               ],
               backgroundColor: primaryColor,
               foregroundColor: onSurfaceColor,
+              iconTheme: IconThemeData(color: onSurfaceColor),
               pinned: true,
               floating: true,
               forceElevated: innerBoxIsScrolled,
@@ -171,7 +191,7 @@ class _GradeManagementScreenState extends State<GradeManagementScreen>
                   labelColor: accentColor,
                   unselectedLabelColor: subtleTextColor,
                   indicatorColor: accentColor,
-                  isScrollable: true,
+                  isScrollable: false,
                   tabs: tabs),
             ),
           ];
@@ -375,66 +395,80 @@ class _GradeEntryViewState extends State<GradeEntryView> {
                 Expanded(
                     child: DropdownButtonFormField<String>(
                         initialValue: _selectedSpiritualClass,
+                        isExpanded: true,
                         dropdownColor: surfaceColor,
-                        style:
-                            GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
+                        style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13, color: onSurfaceColor),
                         hint: Text("ክፍል ይምረጡ",
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.notoSansEthiopic(
-                                color: subtleTextColor)),
+                                fontSize: 13, color: subtleTextColor)),
                         items: spiritualClassOptions
                             .map((String value) => DropdownMenuItem<String>(
                                 value: value,
                                 child: Text(value,
+                                    overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.notoSansEthiopic(
-                                        color: onSurfaceColor))))
+                                        fontSize: 13, color: onSurfaceColor))))
                             .toList(),
                         onChanged: (newValue) =>
                             setState(() => _selectedSpiritualClass = newValue),
                         decoration: InputDecoration(
                             filled: true,
                             fillColor: primaryColor,
-                            prefixIcon:
-                                Icon(Iconsax.teacher, color: accentColor),
+                            prefixIcon: Icon(Icons.school_outlined,
+                                size: 19, color: accentColor),
+                            prefixIconConstraints:
+                                const BoxConstraints(minWidth: 36),
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white10)),
+                                borderSide:
+                                    BorderSide(color: AppColors.darkBorder)),
                             enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white10)),
+                                borderSide:
+                                    BorderSide(color: AppColors.darkBorder)),
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 16)))),
-                const SizedBox(width: 16),
+                                horizontal: 10, vertical: 12)))),
+                const SizedBox(width: 10),
                 Expanded(
                     child: DropdownButtonFormField<int>(
                         initialValue: _selectedYear,
+                        isExpanded: true,
                         dropdownColor: surfaceColor,
-                        style:
-                            GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
+                        style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13, color: onSurfaceColor),
                         hint: Text("ዓመት ይምረጡ",
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.notoSansEthiopic(
-                                color: subtleTextColor)),
+                                fontSize: 13, color: subtleTextColor)),
                         items: _yearOptions
                             .map((int value) => DropdownMenuItem<int>(
                                 value: value,
                                 child: Text("$value ዓ.ም.",
+                                    overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.notoSansEthiopic(
-                                        color: onSurfaceColor))))
+                                        fontSize: 13, color: onSurfaceColor))))
                             .toList(),
                         onChanged: (newValue) =>
                             setState(() => _selectedYear = newValue),
                         decoration: InputDecoration(
                             filled: true,
                             fillColor: primaryColor,
-                            prefixIcon:
-                                Icon(Iconsax.calendar, color: accentColor),
+                            prefixIcon: Icon(Icons.calendar_today_rounded,
+                                size: 18, color: accentColor),
+                            prefixIconConstraints:
+                                const BoxConstraints(minWidth: 36),
                             border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white10)),
+                                borderSide:
+                                    BorderSide(color: AppColors.darkBorder)),
                             enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide(color: Colors.white10)),
+                                borderSide:
+                                    BorderSide(color: AppColors.darkBorder)),
                             contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 16))))
+                                horizontal: 10, vertical: 12))))
               ]),
               const SizedBox(height: 16),
               SizedBox(
@@ -622,9 +656,12 @@ class _BatchManagementViewState extends State<BatchManagementView>
       children: [
         TabBar(
             controller: _tabController,
-            labelColor: primaryColor,
+            labelColor: accentColor,
             unselectedLabelColor: subtleTextColor,
-            indicatorColor: primaryColor,
+            indicatorColor: accentColor,
+            labelStyle: GoogleFonts.notoSansEthiopic(
+                fontSize: 12.5, fontWeight: FontWeight.w700),
+            unselectedLabelStyle: GoogleFonts.notoSansEthiopic(fontSize: 12.5),
             tabs: const [
               Tab(text: 'አዲስ ምዝገባ'),
               Tab(text: 'ቡድኖችን ያቀናብሩ'),
@@ -1621,78 +1658,100 @@ class _NewStudentRegistrationTabState
               Expanded(
                   child: DropdownButtonFormField<String>(
                       initialValue: _newStudentClass,
+                      isExpanded: true,
                       dropdownColor: surfaceColor,
                       hint: Text('ክፍል ይምረጡ',
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.notoSansEthiopic(
-                              color: subtleTextColor)),
-                      style:
-                          GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
+                              fontSize: 13, color: subtleTextColor)),
+                      style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13, color: onSurfaceColor),
                       items: spiritualClassOptions
                           .map((c) => DropdownMenuItem(
                               value: c,
                               child: Text(c,
+                                  overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.notoSansEthiopic(
-                                      color: onSurfaceColor))))
+                                      fontSize: 13, color: onSurfaceColor))))
                           .toList(),
                       onChanged: widget.isReadOnly
                           ? null
                           : (val) => setState(() => _newStudentClass = val),
                       decoration: InputDecoration(
                           labelText: 'ክፍል',
-                          labelStyle: TextStyle(color: subtleTextColor),
+                          labelStyle: GoogleFonts.notoSansEthiopic(
+                              fontSize: 12.5, color: subtleTextColor),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 12),
                           enabledBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: Colors.white10)),
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                  color: subtleTextColor.withValues(alpha: 0.3))),
                           focusedBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: primaryColor)),
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: accentColor)),
                           border: OutlineInputBorder(
-                              borderSide: BorderSide(color: Colors.white10))))),
-              const SizedBox(width: 16),
+                              borderRadius: BorderRadius.circular(12))))),
+              const SizedBox(width: 10),
               Expanded(
                   child: DropdownButtonFormField<int>(
                       initialValue: _newStudentYear,
+                      isExpanded: true,
                       dropdownColor: surfaceColor,
                       hint: Text('ዓመት ይምረጡ',
+                          overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.notoSansEthiopic(
-                              color: subtleTextColor)),
-                      style:
-                          GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
+                              fontSize: 13, color: subtleTextColor)),
+                      style: GoogleFonts.notoSansEthiopic(
+                          fontSize: 13, color: onSurfaceColor),
                       items: _yearOptions
                           .map((y) => DropdownMenuItem(
                               value: y,
                               child: Text('$y ዓ.ም.',
-                                  style: TextStyle(color: onSurfaceColor))))
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                      fontSize: 13, color: onSurfaceColor))))
                           .toList(),
                       onChanged: widget.isReadOnly
                           ? null
                           : (val) => setState(() => _newStudentYear = val),
                       decoration: InputDecoration(
                           labelText: 'ዓመት',
-                          labelStyle: TextStyle(color: subtleTextColor),
+                          labelStyle: GoogleFonts.notoSansEthiopic(
+                              fontSize: 12.5, color: subtleTextColor),
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 12),
                           enabledBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: Colors.white10)),
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                  color: subtleTextColor.withValues(alpha: 0.3))),
                           focusedBorder: OutlineInputBorder(
-                              borderSide: BorderSide(color: primaryColor)),
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(color: accentColor)),
                           border: OutlineInputBorder(
-                              borderSide: BorderSide(color: Colors.white10))))),
+                              borderRadius: BorderRadius.circular(12))))),
             ])),
         const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: TextField(
-            style: TextStyle(color: onSurfaceColor),
+            style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
             decoration: InputDecoration(
-                labelText: "ተማሪ ይፈልጉ (Search User)",
-                labelStyle: TextStyle(color: subtleTextColor),
-                prefixIcon: Icon(Icons.search, color: subtleTextColor),
+                labelText: 'ተማሪ ይፈልጉ',
+                labelStyle: GoogleFonts.notoSansEthiopic(color: subtleTextColor),
+                prefixIcon: Icon(Icons.search_rounded, color: subtleTextColor),
                 filled: true,
                 fillColor: surfaceColor,
                 enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white10)),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide:
+                        BorderSide(color: subtleTextColor.withValues(alpha: 0.3))),
                 focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: primaryColor)),
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: accentColor)),
                 border: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white10)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10)),
+                    borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12)),
             onChanged: (val) => setState(() => _searchQuery = val),
           ),
         ),

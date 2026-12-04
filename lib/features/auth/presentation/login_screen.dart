@@ -1,16 +1,16 @@
-// lib/screens/login.dart
+// lib/features/auth/presentation/login_screen.dart
 
 import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
-import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/language_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/tenant_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
 import 'package:amde_haymanot_abalat_guday/features/auth/data/auth_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/system_admin/data/tenant_service.dart';
+import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
 
 class Login extends StatefulWidget {
@@ -54,7 +54,7 @@ class _LoginState extends State<Login> {
           _selectedTenantName = tenants.first.name;
         }
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() => _tenantsError = 'LOAD_ERROR');
     } finally {
@@ -84,12 +84,9 @@ class _LoginState extends State<Login> {
 
     setState(() => _isLoading = true);
 
-    final memberId = _memberIdController.text.trim();
-    final password = _passwordController.text;
-
     final result = await AuthService.login(
-      memberId: memberId,
-      password: password,
+      memberId: _memberIdController.text.trim(),
+      password: _passwordController.text,
       tenantName: _selectedTenantName!,
     );
 
@@ -116,35 +113,21 @@ class _LoginState extends State<Login> {
     if (mounted) setState(() => _isLoading = false);
   }
 
-  void _togglePasswordVisibility() {
-    setState(() => _obscurePassword = !_obscurePassword);
-  }
-
   void _showAdminResetDialog(BuildContext context) {
-    final isAmharic = Localizations.localeOf(context).languageCode == 'am';
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            const Icon(Icons.admin_panel_settings_outlined,
-                color: AppColors.primaryColor),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                isAmharic ? 'የይለፍ ቃል ዳግም ማስጀመር' : 'Password Reset',
-                style: GoogleFonts.notoSansEthiopic(
-                    fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Text(
+          'የይለፍ ቃል ዳግም ማስጀመር',
+          style: GoogleFonts.notoSerifEthiopic(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         content: Text(
-          isAmharic
-              ? 'የይለፍ ቃልዎን ወይም የአባል መለያ ቁጥርዎን (Member ID) ከረሱ እባክዎ የሰንበት ትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ። አስተዳዳሪው አዲስ የይለፍ ቃል ይሰጥዎታል።'
-              : 'If you forgot your password or Member ID, please contact your Sunday School administrator to reset your password.',
-          style: GoogleFonts.notoSansEthiopic(fontSize: 13.5, height: 1.5),
+          'የይለፍ ቃልዎን ወይም የአባል መለያ ቁጥርዎን ከረሱ የሰንበት ትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ። አስተዳዳሪው አዲስ የይለፍ ቃል ይሰጥዎታል።',
+          style: GoogleFonts.notoSansEthiopic(fontSize: 14, height: 1.55),
         ),
         actions: [
           ElevatedButton(
@@ -155,83 +138,12 @@ class _LoginState extends State<Login> {
               elevation: 0,
             ),
             child: Text(
-              isAmharic ? 'እሺ' : 'OK',
+              'እሺ',
               style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.w600),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTopControls(BuildContext context, bool isDark) {
-    final surfaceColor =
-        isDark ? AppColors.darkSurface : AppColors.surfaceColor;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
-    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
-    final textPrimary =
-        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: surfaceColor,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: borderColor),
-          ),
-          child: InkWell(
-            onTap: () => context.read<ThemeProvider>().toggleTheme(),
-            borderRadius: BorderRadius.circular(20),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Icon(
-                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-                size: 18,
-                color: primary,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Consumer<LanguageProvider>(
-          builder: (context, languageProvider, child) {
-            final isAmharic =
-                languageProvider.currentLocale.languageCode == 'am';
-            return Container(
-              decoration: BoxDecoration(
-                color: surfaceColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: borderColor),
-              ),
-              child: InkWell(
-                onTap: () => languageProvider.toggleLocale(),
-                borderRadius: BorderRadius.circular(20),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.language, size: 18, color: primary),
-                      const SizedBox(width: 6),
-                      Text(
-                        isAmharic ? 'English' : 'አማርኛ',
-                        style: GoogleFonts.poppins(
-                          color: textPrimary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ],
     );
   }
 
@@ -242,195 +154,205 @@ class _LoginState extends State<Login> {
 
     final bgColor =
         isDark ? AppColors.darkBackground : AppColors.backgroundColor;
-    final surfaceColor =
-        isDark ? AppColors.darkSurface : AppColors.surfaceColor;
-    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
     final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
     final buttonBg =
-        isDark ? AppColors.darkPrimaryButton : AppColors.primaryColor;
-    final goldAccent = isDark ? AppColors.accentDark : AppColors.accentColor;
+        isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final buttonFg =
+        isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
     final textPrimary =
         isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
     final textSecondary =
         isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
 
     return Scaffold(
       backgroundColor: bgColor,
       body: SafeArea(
         child: Column(
           children: [
-            // Dedicated top bar — prevents language toggle from overlapping logo
+            // Clean minimal top bar (Back + Theme Toggle)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: _buildTopControls(context, isDark),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/start');
+                      }
+                    },
+                    icon: Icon(Iconsax.arrow_left, size: 20, color: textPrimary),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () =>
+                        context.read<ThemeProvider>().toggleTheme(),
+                    tooltip: isDark ? 'ብርሃን ገጽታ' : 'ጨለማ ገጽታ',
+                    icon: Icon(
+                      isDark
+                          ? Icons.light_mode_outlined
+                          : Icons.dark_mode_outlined,
+                      size: 20,
+                      color: textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
+
+            // Direct-on-canvas editorial form (zero boxy outer card clutter)
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: const EdgeInsets.fromLTRB(28, 8, 28, 32),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: surfaceColor,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: borderColor),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF0F172A)
-                                .withValues(alpha: isDark ? 0.25 : 0.04),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Logo Badge
-                            Center(
-                              child: Hero(
-                                tag: 'app_logo',
-                                child: Container(
-                                  height: 84,
-                                  width: 84,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white,
-                                    border: Border.all(
-                                      color: goldAccent.withValues(alpha: 0.5),
-                                      width: 1.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF0F172A)
-                                            .withValues(alpha: 0.08),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  padding: const EdgeInsets.all(14),
-                                  child: Image.asset(
-                                    'assets/images/logo.png',
-                                    fit: BoxFit.contain,
-                                  ),
+                    constraints: const BoxConstraints(maxWidth: 400),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Left-aligned emblem + Ge'ez Serif Heading
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Hero(
+                              tag: 'app_logo',
+                              child: Container(
+                                width: 58,
+                                height: 58,
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white,
+                                  border: Border.all(color: borderColor),
+                                ),
+                                child: Image.asset(
+                                  'assets/images/logo.png',
+                                  fit: BoxFit.contain,
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 20),
+                          ),
+                          const SizedBox(height: 20),
 
-                            Text(
-                              l10n.loginWelcome,
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.notoSansEthiopic(
-                                fontSize: 24,
-                                fontWeight: FontWeight.w700,
-                                color: textPrimary,
-                                height: 1.35,
-                              ),
+                          Text(
+                            l10n.loginWelcome,
+                            style: GoogleFonts.notoSerifEthiopic(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              color: textPrimary,
+                              height: 1.25,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              Localizations.localeOf(context).languageCode ==
-                                      'am'
-                                  ? 'በአባል መለያ ቁጥርዎ እና በይለፍ ቃልዎ ይግቡ'
-                                  : 'Sign in with your Member ID and password',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.notoSansEthiopic(
-                                fontSize: 14,
-                                color: textSecondary,
-                                height: 1.4,
-                              ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'በአባል መለያ ቁጥርዎ እና በይለፍ ቃልዎ ይግቡ',
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 14,
+                              color: textSecondary,
+                              height: 1.5,
                             ),
-                            const SizedBox(height: 28),
+                          ),
+                          const SizedBox(height: 30),
 
-                            _buildTenantsDropdown(isDark),
-                            const SizedBox(height: 16),
+                          // 1. Sunday School
+                          _buildLabel(l10n.loginSchoolName, textPrimary),
+                          const SizedBox(height: 6),
+                          _buildTenantsDropdown(isDark),
+                          const SizedBox(height: 18),
 
-                            TextFormField(
-                              controller: _memberIdController,
-                              style: TextStyle(color: textPrimary),
-                              decoration: _buildInputDecoration(
-                                isDark: isDark,
-                                labelText: Localizations.localeOf(context)
-                                            .languageCode ==
-                                        'am'
-                                    ? 'የአባል መለያ ቁጥር (ለምሳሌ AMDE/0001/19)'
-                                    : 'Member ID (e.g. AMDE/0001/19)',
-                                prefixIcon: Icons.badge_outlined,
-                              ),
-                              textInputAction: TextInputAction.next,
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return l10n.errorRequiredField;
-                                }
-                                return null;
-                              },
+                          // 2. Member ID
+                          _buildLabel('የአባል መለያ ቁጥር', textPrimary),
+                          const SizedBox(height: 6),
+                          TextFormField(
+                            controller: _memberIdController,
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: textPrimary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
                             ),
-                            const SizedBox(height: 16),
-
-                            TextFormField(
-                              controller: _passwordController,
-                              style: TextStyle(color: textPrimary),
-                              decoration: _buildInputDecoration(
-                                isDark: isDark,
-                                labelText: l10n.loginPassword,
-                                prefixIcon: Icons.lock_outline,
-                                isPassword: true,
-                              ),
-                              obscureText: _obscurePassword,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return l10n.errorRequiredField;
-                                }
-                                if (value.length < 6) {
-                                  return l10n.errorPasswordTooShort;
-                                }
-                                return null;
-                              },
+                            decoration: _buildInputDecoration(
+                              isDark: isDark,
+                              hintText: 'AMDE/0001/19',
+                              prefixIcon: Iconsax.personalcard,
                             ),
-                            const SizedBox(height: 8),
+                            textInputAction: TextInputAction.next,
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return l10n.errorRequiredField;
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 18),
 
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: () => _showAdminResetDialog(context),
+                          // 3. Password
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _buildLabel(l10n.loginPassword, textPrimary),
+                              GestureDetector(
+                                onTap: () => _showAdminResetDialog(context),
                                 child: Text(
                                   l10n.loginForgotPassword,
                                   style: GoogleFonts.notoSansEthiopic(
                                     color: primary,
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 13,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          TextFormField(
+                            controller: _passwordController,
+                            style: TextStyle(color: textPrimary, fontSize: 15),
+                            decoration: _buildInputDecoration(
+                              isDark: isDark,
+                              hintText: '••••••••',
+                              prefixIcon: Iconsax.lock,
+                              isPassword: true,
                             ),
-                            const SizedBox(height: 16),
+                            obscureText: _obscurePassword,
+                            textInputAction: TextInputAction.done,
+                            onFieldSubmitted: (_) =>
+                                _isLoading ? null : _signIn(),
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return l10n.errorRequiredField;
+                              }
+                              if (value.length < 6) {
+                                return l10n.errorPasswordTooShort;
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 28),
 
-                            ElevatedButton(
+                          // Crisp primary CTA
+                          SizedBox(
+                            height: 52,
+                            child: ElevatedButton(
                               onPressed: _isLoading ? null : _signIn,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: buttonBg,
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 16),
+                                foregroundColor: buttonFg,
                                 elevation: 0,
+                                shadowColor: Colors.transparent,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
                               child: _isLoading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
+                                  ? SizedBox(
+                                      width: 20,
+                                      height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2.5,
-                                        color: Colors.white,
+                                        color: buttonFg,
                                       ),
                                     )
                                   : Text(
@@ -441,42 +363,19 @@ class _LoginState extends State<Login> {
                                       ),
                                     ),
                             ),
-                            const SizedBox(height: 20),
+                          ),
+                          const SizedBox(height: 20),
 
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 10),
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? AppColors.inputFillDark
-                                    : AppColors.backgroundColor,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: borderColor),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(Icons.info_outline,
-                                      size: 16, color: primary),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      Localizations.localeOf(context)
-                                                  .languageCode ==
-                                              'am'
-                                          ? 'መለያ ቁጥር ወይም የይለፍ ቃል ከረሱ የሰንበት ትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ።'
-                                          : 'Need an account or password reset? Contact your Sunday School administrator.',
-                                      style: GoogleFonts.notoSansEthiopic(
-                                        color: textSecondary,
-                                        fontSize: 12,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          Text(
+                            'መለያ ቁጥር ወይም የይለፍ ቃል ከረሱ የሰንበት ትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.notoSansEthiopic(
+                              color: textSecondary,
+                              fontSize: 12.5,
+                              height: 1.5,
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -489,35 +388,43 @@ class _LoginState extends State<Login> {
     );
   }
 
+  Widget _buildLabel(String text, Color textColor) {
+    return Text(
+      text,
+      style: GoogleFonts.notoSansEthiopic(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: textColor,
+      ),
+    );
+  }
+
   InputDecoration _buildInputDecoration({
     required bool isDark,
-    required String labelText,
+    required String hintText,
     required IconData prefixIcon,
     bool isPassword = false,
   }) {
     final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
     final fillColor =
-        isDark ? AppColors.inputFillDark : AppColors.backgroundColor;
+        isDark ? AppColors.inputFillDark : AppColors.inputFillLight;
     final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
     final subtleColor =
-        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+        isDark ? AppColors.textDarkSecondary : AppColors.textMuted;
 
     return InputDecoration(
-      labelText: labelText,
-      labelStyle: TextStyle(color: subtleColor, fontSize: 14),
-      floatingLabelStyle:
-          TextStyle(color: primary, fontWeight: FontWeight.w600),
-      prefixIcon: Icon(prefixIcon, color: primary, size: 20),
+      hintText: hintText,
+      hintStyle: TextStyle(color: subtleColor, fontSize: 14),
+      prefixIcon: Icon(prefixIcon, color: primary, size: 19),
       suffixIcon: isPassword
           ? IconButton(
               icon: Icon(
-                _obscurePassword
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+                _obscurePassword ? Iconsax.eye : Iconsax.eye_slash,
                 color: subtleColor,
-                size: 20,
+                size: 19,
               ),
-              onPressed: _togglePasswordVisibility,
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
             )
           : null,
       border: OutlineInputBorder(
@@ -534,7 +441,7 @@ class _LoginState extends State<Login> {
       ),
       filled: true,
       fillColor: fillColor,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
     );
   }
 
@@ -550,15 +457,18 @@ class _LoginState extends State<Login> {
 
     final dropdownDecoration = _buildInputDecoration(
       isDark: isDark,
-      labelText: l10n.loginSchoolName,
-      prefixIcon: Icons.school_outlined,
+      hintText: l10n.loginSchoolName,
+      prefixIcon: Iconsax.building_4,
     );
 
     if (_tenantsLoading) {
       return DropdownButtonFormField<String>(
+        isExpanded: true,
         hint: Text(
           l10n.loginLoadingSchools,
-          style: TextStyle(color: textSecondary),
+          style: TextStyle(color: textSecondary, fontSize: 13.5),
+          overflow: TextOverflow.ellipsis,
+          maxLines: 1,
         ),
         decoration: dropdownDecoration,
         items: const [],
@@ -575,9 +485,12 @@ class _LoginState extends State<Login> {
       return Column(
         children: [
           DropdownButtonFormField<String>(
+            isExpanded: true,
             hint: Text(
               l10n.loginNoSchoolsAvailable,
-              style: TextStyle(color: textSecondary),
+              style: TextStyle(color: textSecondary, fontSize: 13.5),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
             ),
             decoration: dropdownDecoration.copyWith(
               prefixIcon: const Icon(
@@ -589,7 +502,7 @@ class _LoginState extends State<Login> {
             onChanged: null,
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 8.0),
+            padding: const EdgeInsets.only(top: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -625,7 +538,7 @@ class _LoginState extends State<Login> {
       initialValue: _selectedTenantId,
       hint: Text(
         l10n.loginSchoolName,
-        style: TextStyle(color: textSecondary),
+        style: TextStyle(color: textSecondary, fontSize: 14),
       ),
       isExpanded: true,
       items: _tenants
@@ -634,7 +547,10 @@ class _LoginState extends State<Login> {
               value: tenant.id,
               child: Text(
                 tenant.name,
-                style: TextStyle(color: textPrimary, fontSize: 14),
+                style: GoogleFonts.notoSansEthiopic(
+                  color: textPrimary,
+                  fontSize: 14,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -650,7 +566,7 @@ class _LoginState extends State<Login> {
         }
       },
       dropdownColor: surfaceColor,
-      icon: Icon(Icons.keyboard_arrow_down_rounded, color: primary),
+      icon: Icon(Iconsax.arrow_down_1, size: 18, color: primary),
       style: TextStyle(color: textPrimary, fontSize: 14),
       validator: (value) => value == null ? l10n.errorRequiredField : null,
       decoration: dropdownDecoration,

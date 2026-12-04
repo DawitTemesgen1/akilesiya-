@@ -1,26 +1,15 @@
-// lib/screens/attendance_summary_screen.dart
+// lib/features/attendance/presentation/attendance_summary_screen.dart
 
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/profile_config_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
+import 'package:amde_haymanot_abalat_guday/features/attendance/data/attendance_service.dart';
+import 'package:amde_haymanot_abalat_guday/features/attendance/presentation/attendance_detail.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/profile_config_provider.dart';
-import 'package:amde_haymanot_abalat_guday/features/attendance/presentation/attendance_detail.dart';
-import 'package:amde_haymanot_abalat_guday/features/attendance/data/attendance_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
-
-// --- UI Theme Constants ---
-// --- UI Theme Constants (Moved to State) ---
-// const Color primaryColor = Color.fromARGB(255, 1, 37, 100);
-// const Color surfaceColor = Color(0xFFF4F7FC);
-// const Color onSurfaceColor = Color(0xFF212529);
-// const Color subtleTextColor = Color(0xFF6C757D);
-const Color successColor = Color(0xFF198754);
-const Color warningColor = Color(0xFFFD7E14);
-const Color dangerColor = Color(0xFFDC3545);
-const Color permissionColor = Color(0xFF0D6EFD);
 
 enum Session { morning, afternoon }
 
@@ -44,7 +33,7 @@ class AttendanceSummaryScreen extends StatefulWidget {
 class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
   // State for Filters - NOW USES ETHIOPIAN DATE
   late EthiopianDateRange _selectedDateRange;
-  String _selectedPreset = 'This Week'; // This key remains in English for logic
+  String _selectedPreset = 'This Week'; // Key remains in English for logic
   AttendanceType? _selectedAttendanceType;
   Session? _selectedSession;
   dynamic _dynamicFilterField;
@@ -52,29 +41,40 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
 
   Future<Map<String, dynamic>>? _summaryFuture;
 
-  // Theme Getters
-  Color get primaryColor =>
-      Provider.of<ThemeProvider>(context).getPrimaryColor(context);
-  Color get surfaceColor =>
-      Provider.of<ThemeProvider>(context).getSurfaceColor(context);
-  Color get onSurfaceColor =>
-      Provider.of<ThemeProvider>(context).getOnSurfaceColor(context);
-  Color get subtleTextColor =>
-      Provider.of<ThemeProvider>(context).getSubtleTextColor(context);
-
   // Translation map for presets
   final Map<String, String> _presetTranslations = {
     'Today': 'ዛሬ',
     'This Week': 'በዚህ ሳምንት',
     'This Month': 'በዚህ ወር',
     'This Year': 'በዚህ ዓመት',
-    'Custom': 'ብጁ',
+    'Custom': 'ብጁ ቀን',
   };
+
+  String _attendanceTypeLabel(AttendanceType type) {
+    switch (type) {
+      case AttendanceType.learning:
+        return 'ትምህርት';
+      case AttendanceType.hymnLearning:
+        return 'መዝሙር';
+      case AttendanceType.awudemihiret:
+        return 'ዓውደ ምሕረት';
+      case AttendanceType.special:
+        return 'ልዩ ፕሮግራም';
+    }
+  }
+
+  String _sessionLabel(Session session) {
+    switch (session) {
+      case Session.morning:
+        return 'ጠዋት';
+      case Session.afternoon:
+        return 'ከሰዓት';
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    // Initialize with "This Week" in E.C. and then fetch data
     _setDateRangePreset('This Week');
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchSummary());
   }
@@ -102,13 +102,13 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
         etStart = etNow;
         break;
       case 'This Week':
-        int gregorianWeekday =
+        final int gregorianWeekday =
             etNow.toGregorian().weekday; // Sunday=7, Monday=1
-        int daysToSubtract = gregorianWeekday == 7
-            ? 0
-            : gregorianWeekday; // Sunday is start of week
+        final int daysToSubtract =
+            gregorianWeekday == 7 ? 0 : gregorianWeekday; // Sunday start
         etStart = EthiopianDate.fromGregorian(
-            etNow.toGregorian().subtract(Duration(days: daysToSubtract)));
+          etNow.toGregorian().subtract(Duration(days: daysToSubtract)),
+        );
         break;
       case 'This Month':
         etStart = EthiopianDate(year: etNow.year, month: etNow.month, day: 1);
@@ -132,14 +132,14 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
       builder: (context) =>
           EthiopianDatePickerDialog(initialDate: _selectedDateRange.start),
     );
-    if (startDate == null) return;
+    if (startDate == null || !mounted) return;
 
     final endDate = await showDialog<EthiopianDate>(
       context: context,
       builder: (context) =>
           EthiopianDatePickerDialog(initialDate: _selectedDateRange.end),
     );
-    if (endDate == null) return;
+    if (endDate == null || !mounted) return;
 
     setState(() {
       _selectedDateRange = EthiopianDateRange(start: startDate, end: endDate);
@@ -147,65 +147,246 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
     });
   }
 
+  InputDecoration _dropdownDecoration({
+    required String label,
+    required bool isDark,
+    required Color textPrimary,
+    required Color textSecondary,
+    required Color border,
+    required Color accent,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: GoogleFonts.notoSansEthiopic(
+        fontSize: 12.5,
+        color: textSecondary,
+      ),
+      filled: true,
+      fillColor: isDark ? AppColors.darkSurface2 : AppColors.backgroundColor,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: accent, width: 1.4),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<ThemeProvider>().isDarkMode(context);
+    final bg = isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final cardBg = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final accent = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final onAccent = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final textPrimary =
+        isDark ? AppColors.textDarkPrimary : AppColors.textPrimary;
+    final textSecondary =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+
     return Scaffold(
-      backgroundColor: surfaceColor,
+      backgroundColor: bg,
       appBar: AppBar(
-        title: Text('የመገኘት ሪፖርት',
-            style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold, color: onSurfaceColor)),
-        backgroundColor: surfaceColor,
-        surfaceTintColor: surfaceColor,
-        elevation: 1,
-        iconTheme: IconThemeData(color: primaryColor),
+        title: Text(
+          'የመገኘት ሪፖርት',
+          style: GoogleFonts.notoSerifEthiopic(
+            fontWeight: FontWeight.w700,
+            fontSize: 19,
+            color: textPrimary,
+          ),
+        ),
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        iconTheme: IconThemeData(color: textPrimary),
+        actions: [
+          IconButton(
+            tooltip: 'አድስ',
+            onPressed: _fetchSummary,
+            icon: Icon(Icons.refresh_rounded, color: textPrimary),
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: border),
+        ),
       ),
       body: Column(
         children: [
-          _buildFilterCard(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: _buildFilterCard(
+                  isDark: isDark,
+                  cardBg: cardBg,
+                  border: border,
+                  accent: accent,
+                  onAccent: onAccent,
+                  textPrimary: textPrimary,
+                  textSecondary: textSecondary,
+                ),
+              ),
+            ),
+          ),
           Expanded(
             child: FutureBuilder<Map<String, dynamic>>(
               future: _summaryFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                  return Center(
+                    child: CircularProgressIndicator(color: accent),
+                  );
                 }
                 if (snapshot.hasError) {
                   return Center(
-                      child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Text('ስህተት: ${snapshot.error}',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.poppins(
-                                  color: Colors.red.shade700))));
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: 40,
+                            color: danger,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'ስህተት: ${snapshot.error}',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 13.5,
+                              color: danger,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: _fetchSummary,
+                            icon: const Icon(Icons.refresh_rounded, size: 18),
+                            label: Text(
+                              'እንደገና ሞክር',
+                              style: GoogleFonts.notoSansEthiopic(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: accent,
+                              foregroundColor: onAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
                 final summaryData = snapshot.data ?? {};
                 final overallStats =
                     summaryData['overall_stats'] as Map<String, dynamic>? ?? {};
                 final studentStats = List<Map<String, dynamic>>.from(
-                    summaryData['student_stats'] ?? []);
+                  summaryData['student_stats'] ?? [],
+                );
 
                 if (studentStats.isEmpty) {
                   return Center(
-                      child: Text('ለተመረጡት ማጣሪያዎች ምንም መዝገብ አልተገኘም።',
-                          style: GoogleFonts.poppins(color: subtleTextColor)));
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.event_busy_rounded,
+                            size: 44,
+                            color: textSecondary,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'ለተመረጡት ማጣሪያዎች ምንም መዝገብ አልተገኘም።',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 14,
+                              color: textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 }
 
                 return SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildOverallStatsGrid(overallStats),
-                      const SizedBox(height: 24),
-                      Text('የተማሪዎች ዝርዝር (${studentStats.length})',
-                          style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                              color: onSurfaceColor)),
-                      const SizedBox(height: 8),
-                      _buildStudentDataTable(studentStats),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildOverallStatsGrid(
+                            overallStats,
+                            isDark: isDark,
+                            cardBg: cardBg,
+                            border: border,
+                          ),
+                          const SizedBox(height: 24),
+                          Row(
+                            children: [
+                              Text(
+                                'የተማሪዎች ዝርዝር',
+                                style: GoogleFonts.notoSerifEthiopic(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 17,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(
+                                    alpha: isDark ? 0.16 : 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: 0.25),
+                                  ),
+                                ),
+                                child: Text(
+                                  '${studentStats.length}',
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: accent,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _buildStudentDataTable(
+                            studentStats,
+                            isDark: isDark,
+                            cardBg: cardBg,
+                            border: border,
+                            accent: accent,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               },
@@ -216,217 +397,391 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
     );
   }
 
-  Widget _buildFilterCard() {
+  Widget _buildFilterCard({
+    required bool isDark,
+    required Color cardBg,
+    required Color border,
+    required Color accent,
+    required Color onAccent,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
     final profileConfig = context.watch<ProfileConfigProvider>();
     final filterableFields = profileConfig.customFields
         .where((f) => f['type'] == 'DROPDOWN')
         .toList();
 
-    return ExpansionTile(
-      title: Text('ማጣሪያዎች', style: TextStyle(color: onSurfaceColor)),
-      leading: Icon(Iconsax.filter, color: primaryColor),
-      initiallyExpanded: false,
-      backgroundColor: surfaceColor,
-      collapsedBackgroundColor: surfaceColor,
-      collapsedIconColor: onSurfaceColor,
-      iconColor: primaryColor,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            children: [
-              _buildDatePresetChips(),
-              const SizedBox(height: 16),
-              Row(
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          title: Text(
+            'ማጣሪያዎች',
+            style: GoogleFonts.notoSansEthiopic(
+              fontWeight: FontWeight.w600,
+              fontSize: 14.5,
+              color: textPrimary,
+            ),
+          ),
+          subtitle: Text(
+            _selectedPreset == 'Custom'
+                ? '${_selectedDateRange.start} - ${_selectedDateRange.end}'
+                : (_presetTranslations[_selectedPreset] ?? _selectedPreset),
+            style: GoogleFonts.notoSansEthiopic(
+              fontSize: 12,
+              color: textSecondary,
+            ),
+          ),
+          leading: Icon(Icons.tune_rounded, color: accent, size: 22),
+          initiallyExpanded: false,
+          backgroundColor: cardBg,
+          collapsedBackgroundColor: cardBg,
+          collapsedIconColor: textSecondary,
+          iconColor: accent,
+          children: [
+            Divider(height: 1, thickness: 1, color: border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                      child: DropdownButtonFormField<AttendanceType?>(
+                  _buildDatePresetChips(
+                    isDark: isDark,
+                    border: border,
+                    accent: accent,
+                    onAccent: onAccent,
+                    textPrimary: textPrimary,
+                    textSecondary: textSecondary,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<AttendanceType?>(
                           initialValue: _selectedAttendanceType,
-                          decoration: InputDecoration(
-                              labelText: 'ዓይነት',
-                              labelStyle: TextStyle(color: onSurfaceColor)),
-                          style: TextStyle(color: onSurfaceColor),
-                          dropdownColor: surfaceColor,
+                          isExpanded: true,
+                          decoration: _dropdownDecoration(
+                            label: 'ዓይነት',
+                            isDark: isDark,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
+                            border: border,
+                            accent: accent,
+                          ),
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13,
+                            color: textPrimary,
+                          ),
+                          dropdownColor: cardBg,
                           items: [
                             DropdownMenuItem<AttendanceType?>(
-                                value: null,
-                                child: Text('ሁሉም ዓይነቶች',
-                                    style: TextStyle(color: onSurfaceColor))),
-                            ...AttendanceType.values.map((type) =>
-                                DropdownMenuItem(
-                                    value: type,
-                                    child: Text(type.name,
-                                        style:
-                                            TextStyle(color: onSurfaceColor))))
+                              value: null,
+                              child: Text(
+                                'ሁሉም ዓይነቶች',
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 13,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ),
+                            ...AttendanceType.values.map(
+                              (type) => DropdownMenuItem(
+                                value: type,
+                                child: Text(
+                                  _attendanceTypeLabel(type),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 13,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                           onChanged: (val) =>
-                              setState(() => _selectedAttendanceType = val))),
-                  const SizedBox(width: 16),
-                  Expanded(
-                      child: DropdownButtonFormField<Session?>(
+                              setState(() => _selectedAttendanceType = val),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonFormField<Session?>(
                           initialValue: _selectedSession,
-                          decoration: InputDecoration(
-                              labelText: 'ክፍለ ጊዜ',
-                              labelStyle: TextStyle(color: onSurfaceColor)),
-                          style: TextStyle(color: onSurfaceColor),
-                          dropdownColor: surfaceColor,
+                          isExpanded: true,
+                          decoration: _dropdownDecoration(
+                            label: 'ክፍለ ጊዜ',
+                            isDark: isDark,
+                            textPrimary: textPrimary,
+                            textSecondary: textSecondary,
+                            border: border,
+                            accent: accent,
+                          ),
+                          style: GoogleFonts.notoSansEthiopic(
+                            fontSize: 13,
+                            color: textPrimary,
+                          ),
+                          dropdownColor: cardBg,
                           items: [
                             DropdownMenuItem<Session?>(
-                                value: null,
-                                child: Text('ሁሉም ክፍለ ጊዜያት',
-                                    style: TextStyle(color: onSurfaceColor))),
-                            ...Session.values.map((session) => DropdownMenuItem(
+                              value: null,
+                              child: Text(
+                                'ሁሉም ክፍለ ጊዜያት',
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 13,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ),
+                            ...Session.values.map(
+                              (session) => DropdownMenuItem(
                                 value: session,
-                                child: Text(session.name,
-                                    style: TextStyle(color: onSurfaceColor))))
+                                child: Text(
+                                  _sessionLabel(session),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 13,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                           onChanged: (val) =>
-                              setState(() => _selectedSession = val))),
-                ],
-              ),
-              if (filterableFields.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                        child: DropdownButtonFormField<dynamic>(
+                              setState(() => _selectedSession = val),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (filterableFields.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: DropdownButtonFormField<dynamic>(
                             initialValue: _dynamicFilterField,
-                            hint: Text("በ... ማጣራት",
-                                style: TextStyle(color: subtleTextColor)),
-                            decoration: InputDecoration(
-                                labelText: 'በ... ማጣራት',
-                                labelStyle: TextStyle(color: onSurfaceColor)),
-                            style: TextStyle(color: onSurfaceColor),
-                            dropdownColor: surfaceColor,
+                            isExpanded: true,
+                            decoration: _dropdownDecoration(
+                              label: 'በ... ማጣራት',
+                              isDark: isDark,
+                              textPrimary: textPrimary,
+                              textSecondary: textSecondary,
+                              border: border,
+                              accent: accent,
+                            ),
+                            style: GoogleFonts.notoSansEthiopic(
+                              fontSize: 13,
+                              color: textPrimary,
+                            ),
+                            dropdownColor: cardBg,
                             items: [
                               DropdownMenuItem<dynamic>(
-                                  value: null,
-                                  child: Text("ምንም",
-                                      style: TextStyle(color: onSurfaceColor))),
-                              ...filterableFields.map((field) =>
-                                  DropdownMenuItem<dynamic>(
-                                      value: field,
-                                      child: Text(field['name'],
-                                          style: TextStyle(
-                                              color: onSurfaceColor))))
+                                value: null,
+                                child: Text(
+                                  'ምንም',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.notoSansEthiopic(
+                                    fontSize: 13,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ),
+                              ...filterableFields.map(
+                                (field) => DropdownMenuItem<dynamic>(
+                                  value: field,
+                                  child: Text(
+                                    field['name']?.toString() ?? '',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.notoSansEthiopic(
+                                      fontSize: 13,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ],
                             onChanged: (val) => setState(() {
-                                  _dynamicFilterField = val;
-                                  _selectedDynamicOptionId = null;
-                                }))),
-                    if (_dynamicFilterField != null) ...[
-                      const SizedBox(width: 16),
-                      Expanded(
-                          child: DropdownButtonFormField<int?>(
+                              _dynamicFilterField = val;
+                              _selectedDynamicOptionId = null;
+                            }),
+                          ),
+                        ),
+                        if (_dynamicFilterField != null) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButtonFormField<int?>(
                               initialValue: _selectedDynamicOptionId,
-                              hint: Text(
-                                  'ሁሉም ${_dynamicFilterField?['name'] ?? 'ምርጫዎች'}',
-                                  style: TextStyle(color: subtleTextColor)),
-                              decoration: InputDecoration(
-                                  labelText:
-                                      _dynamicFilterField?['name'] ?? 'ምርጫ',
-                                  labelStyle: TextStyle(color: onSurfaceColor)),
-                              style: TextStyle(color: onSurfaceColor),
-                              dropdownColor: surfaceColor,
+                              isExpanded: true,
+                              decoration: _dropdownDecoration(
+                                label: _dynamicFilterField?['name'] ?? 'ምርጫ',
+                                isDark: isDark,
+                                textPrimary: textPrimary,
+                                textSecondary: textSecondary,
+                                border: border,
+                                accent: accent,
+                              ),
+                              style: GoogleFonts.notoSansEthiopic(
+                                fontSize: 13,
+                                color: textPrimary,
+                              ),
+                              dropdownColor: cardBg,
                               items: [
                                 DropdownMenuItem<int?>(
-                                    value: null,
-                                    child: Text(
-                                        'ሁሉም ${_dynamicFilterField?['name'] ?? 'ምርጫዎች'}',
-                                        style:
-                                            TextStyle(color: onSurfaceColor))),
+                                  value: null,
+                                  child: Text(
+                                    'ሁሉም ${_dynamicFilterField?['name'] ?? 'ምርጫዎች'}',
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.notoSansEthiopic(
+                                      fontSize: 13,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                ),
                                 ...(_dynamicFilterField?['options']
                                             as List<dynamic>? ??
                                         [])
-                                    .map((opt) => DropdownMenuItem(
-                                        value: opt['id'] as int,
-                                        child: Text(opt['option_value'],
-                                            style: TextStyle(
-                                                color: onSurfaceColor))))
+                                    .map(
+                                  (opt) => DropdownMenuItem<int?>(
+                                    value: opt['id'] as int,
+                                    child: Text(
+                                      opt['option_value']?.toString() ?? '',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GoogleFonts.notoSansEthiopic(
+                                        fontSize: 13,
+                                        color: textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ],
                               onChanged: (val) => setState(
-                                  () => _selectedDynamicOptionId = val)))
-                    ],
+                                () => _selectedDynamicOptionId = val,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
-                ),
-              ],
-              const SizedBox(height: 20),
-              SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
                       onPressed: _fetchSummary,
-                      icon: const Icon(Iconsax.search_normal),
-                      label: const Text("ማጣሪያዎችን ተግብር"),
-                      style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: primaryColor,
-                          foregroundColor: Colors.white))),
-            ],
-          ),
+                      icon: const Icon(Icons.search_rounded, size: 19),
+                      label: Text(
+                        'ማጣሪያዎችን ተግብር',
+                        style: GoogleFonts.notoSansEthiopic(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        backgroundColor: accent,
+                        foregroundColor: onAccent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildDatePresetChips() {
+  Widget _buildDatePresetChips({
+    required bool isDark,
+    required Color border,
+    required Color accent,
+    required Color onAccent,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
     final presets = ['Today', 'This Week', 'This Month', 'This Year'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          ...presets
-              .map((preset) => Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: ChoiceChip(
-                      label: Text(_presetTranslations[preset]!),
-                      selected: _selectedPreset == preset,
-                      onSelected: (selected) {
-                        if (selected) _setDateRangePreset(preset);
-                      },
-                    ),
-                  ))
-              ,
-          const SizedBox(width: 8),
+          ...presets.map((preset) {
+            final isSelected = _selectedPreset == preset;
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(
+                  _presetTranslations[preset]!,
+                  style: GoogleFonts.notoSansEthiopic(
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                    color: isSelected ? onAccent : textPrimary,
+                  ),
+                ),
+                selected: isSelected,
+                showCheckmark: false,
+                selectedColor: accent,
+                backgroundColor:
+                    isDark ? AppColors.darkSurface2 : AppColors.backgroundColor,
+                side: BorderSide(color: isSelected ? accent : border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                onSelected: (selected) {
+                  if (selected) _setDateRangePreset(preset);
+                },
+              ),
+            );
+          }),
           InkWell(
             onTap: _selectCustomDateRange,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(999),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: _selectedPreset == 'Custom'
-                    ? primaryColor.withValues(alpha: 0.1)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
+                    ? accent
+                    : (isDark
+                        ? AppColors.darkSurface2
+                        : AppColors.backgroundColor),
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: _selectedPreset == 'Custom'
-                      ? primaryColor
-                      : onSurfaceColor.withValues(alpha: 0.12),
+                  color: _selectedPreset == 'Custom' ? accent : border,
                 ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Iconsax.calendar_1,
-                    size: 16,
+                    Icons.calendar_today_rounded,
+                    size: 14,
                     color: _selectedPreset == 'Custom'
-                        ? primaryColor
-                        : onSurfaceColor.withValues(alpha: 0.6),
+                        ? onAccent
+                        : textSecondary,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Text(
                     _selectedPreset == 'Custom'
-                        ? '${_selectedDateRange.start.toString()} - ${_selectedDateRange.end.toString()}'
+                        ? '${_selectedDateRange.start} - ${_selectedDateRange.end}'
                         : _presetTranslations['Custom']!,
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontSize: 12.5,
                       fontWeight: _selectedPreset == 'Custom'
                           ? FontWeight.w600
-                          : FontWeight.w400,
+                          : FontWeight.w500,
                       color: _selectedPreset == 'Custom'
-                          ? primaryColor
-                          : onSurfaceColor.withValues(alpha: 0.6),
+                          ? onAccent
+                          : textPrimary,
                     ),
                   ),
                 ],
@@ -438,131 +793,236 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
     );
   }
 
-  Widget _buildOverallStatsGrid(Map<String, dynamic> stats) {
+  Widget _buildOverallStatsGrid(
+    Map<String, dynamic> stats, {
+    required bool isDark,
+    required Color cardBg,
+    required Color border,
+  }) {
     final double overallPercentage =
         double.tryParse(stats['overall_percentage']?.toString() ?? '0.0') ??
             0.0;
     final int uniqueDays = stats['unique_days_count'] ?? 0;
 
-    return Column(
-      children: [
-        GridView.count(
-          crossAxisCount: 3,
+    final info = isDark ? AppColors.infoDark : AppColors.infoLight;
+    final success = isDark ? AppColors.successDark : AppColors.successLight;
+    final warning = isDark ? AppColors.warningDark : AppColors.warningLight;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+    final neutral =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final gold = isDark ? AppColors.accentDark : AppColors.accentColor;
+
+    final items = [
+      (
+        title: 'መዝገብ ያለባቸው ቀናት',
+        value: uniqueDays.toString(),
+        icon: Icons.event_available_rounded,
+        color: neutral,
+      ),
+      (
+        title: 'የመገኘት መጠን',
+        value: '${overallPercentage.toStringAsFixed(1)}%',
+        icon: Icons.analytics_rounded,
+        color: info,
+      ),
+      (
+        title: 'ጠቅላላ የተገኙ',
+        value: (stats['total_present'] ?? 0).toString(),
+        icon: Icons.check_circle_outline_rounded,
+        color: success,
+      ),
+      (
+        title: 'ጠቅላላ የቀሩ',
+        value: (stats['total_absent'] ?? 0).toString(),
+        icon: Icons.cancel_outlined,
+        color: danger,
+      ),
+      (
+        title: 'ጠቅላላ ያረፈዱ',
+        value: (stats['total_late'] ?? 0).toString(),
+        icon: Icons.schedule_rounded,
+        color: warning,
+      ),
+      (
+        title: 'በፈቃድ የቀሩ',
+        value: (stats['total_permission'] ?? 0).toString(),
+        icon: Icons.assignment_turned_in_outlined,
+        color: gold,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth >= 520 ? 3 : 2;
+        return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.8,
-          children: [
-            _buildStatCard('መዝገብ ያለባቸው ቀናት', uniqueDays.toString(),
-                Iconsax.calendar_tick, Colors.blueGrey),
-            _buildStatCard(
-                'የመገኘት መጠን',
-                '${overallPercentage.toStringAsFixed(1)}%',
-                Iconsax.chart_2,
-                Colors.blue),
-            _buildStatCard('ጠቅላላ የቀሩ', (stats['total_absent'] ?? 0).toString(),
-                Iconsax.close_circle, dangerColor),
-            _buildStatCard(
-                'ጠቅላላ የተገኙ',
-                (stats['total_present'] ?? 0).toString(),
-                Iconsax.tick_circle,
-                successColor),
-            _buildStatCard('ጠቅላላ ያረፈዱ', (stats['total_late'] ?? 0).toString(),
-                Iconsax.clock, warningColor),
-            _buildStatCard(
-                'ጠቅላላ በፈቃድ የቀሩ',
-                (stats['total_permission'] ?? 0).toString(),
-                Iconsax.document_text,
-                permissionColor),
-          ],
-        ),
-      ],
+          itemCount: items.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: 88,
+          ),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            return _buildStatCard(
+              item.title,
+              item.value,
+              item.icon,
+              item.color,
+              isDark: isDark,
+              cardBg: cardBg,
+              border: border,
+            );
+          },
+        );
+      },
     );
   }
 
   Widget _buildStatCard(
-      String title, String value, IconData icon, Color color) {
+    String title,
+    String value,
+    IconData icon,
+    Color color, {
+    required bool isDark,
+    required Color cardBg,
+    required Color border,
+  }) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.2))),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: color.withValues(alpha: isDark ? 0.28 : 0.22),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                  child: Text(title,
-                      style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          color: color,
-                          fontWeight: FontWeight.w600),
-                      overflow: TextOverflow.ellipsis)),
-              Icon(icon, size: 16, color: color),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.notoSansEthiopic(
+                    fontSize: 11.5,
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(icon, size: 17, color: color),
             ],
           ),
-          Text(value,
-              style: GoogleFonts.poppins(
-                  fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: GoogleFonts.notoSerifEthiopic(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: color,
+                height: 1.15,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
-// lib/role_based/attendance_summary_screen.dart
 
-// ... (keep the rest of the file the same)
+  Widget _buildStudentDataTable(
+    List<Map<String, dynamic>> students, {
+    required bool isDark,
+    required Color cardBg,
+    required Color border,
+    required Color accent,
+    required Color textPrimary,
+    required Color textSecondary,
+  }) {
+    final success = isDark ? AppColors.successDark : AppColors.successLight;
+    final warning = isDark ? AppColors.warningDark : AppColors.warningLight;
+    final danger = isDark ? AppColors.dangerDark : AppColors.dangerLight;
+    final headerStyle = GoogleFonts.notoSansEthiopic(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w700,
+      color: textPrimary,
+    );
+    final cellStyle = GoogleFonts.notoSansEthiopic(
+      fontSize: 13,
+      color: textPrimary,
+    );
 
-  Widget _buildStudentDataTable(List<Map<String, dynamic>> students) {
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: Colors.grey.shade300)),
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
       clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          headingRowColor:
-              WidgetStateProperty.all(primaryColor.withValues(alpha: 0.1)),
+          headingRowColor: WidgetStateProperty.all(
+            accent.withValues(alpha: isDark ? 0.14 : 0.08),
+          ),
+          dividerThickness: 0.7,
+          horizontalMargin: 16,
+          columnSpacing: 22,
           showCheckboxColumn: false,
-          // =========== THE FIX IS HERE ===========
-          // The 'const' keyword has been removed from this list.
           columns: [
             DataColumn(
-                label: Text(
-                    AppLocalizations.of(context)?.attendanceColumnIndex ??
-                        '#')),
+              label: Text(
+                AppLocalizations.of(context)?.attendanceColumnIndex ?? '#',
+                style: headerStyle,
+              ),
+            ),
             DataColumn(
-                label: Text(
-                    AppLocalizations.of(context)?.attendanceColumnName ??
-                        'Name')),
+              label: Text(
+                AppLocalizations.of(context)?.attendanceColumnName ?? 'ስም',
+                style: headerStyle,
+              ),
+            ),
             DataColumn(
-                label: Text(
-                    AppLocalizations.of(context)?.attendanceColumnPresent ??
-                        'Present'),
-                numeric: true),
+              label: Text(
+                AppLocalizations.of(context)?.attendanceColumnPresent ??
+                    'የተገኘ',
+                style: headerStyle,
+              ),
+              numeric: true,
+            ),
             DataColumn(
-                label: Text(
-                    AppLocalizations.of(context)?.attendanceColumnAbsent ??
-                        'Absent'),
-                numeric: true),
+              label: Text(
+                AppLocalizations.of(context)?.attendanceColumnAbsent ?? 'የቀረ',
+                style: headerStyle,
+              ),
+              numeric: true,
+            ),
             DataColumn(
-                label: Text(
-                    AppLocalizations.of(context)?.attendanceColumnLate ??
-                        'Late'),
-                numeric: true),
+              label: Text(
+                AppLocalizations.of(context)?.attendanceColumnLate ?? 'ያረፈደ',
+                style: headerStyle,
+              ),
+              numeric: true,
+            ),
             DataColumn(
-                label: Text(
-                    AppLocalizations.of(context)?.attendanceColumnPercent ??
-                        'Percent %'),
-                numeric: true),
+              label: Text(
+                AppLocalizations.of(context)?.attendanceColumnPercent ??
+                    'መቶኛ %',
+                style: headerStyle,
+              ),
+              numeric: true,
+            ),
           ],
-          // =======================================
           rows: students.asMap().entries.map((entry) {
             final index = entry.key;
             final student = entry.value;
@@ -571,49 +1031,74 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
                     0.0;
 
             final uniqueHeroTag = 'student-name-${student['user_id']}';
+            final pctColor = percentage >= 80
+                ? success
+                : (percentage >= 50 ? warning : danger);
 
             return DataRow(
               onSelectChanged: (selected) {
                 if (selected != null && selected) {
                   Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => UserAttendanceDetailScreen(
-                          userId: student['user_id'],
-                          userName: student['full_name'],
-                          heroTag: uniqueHeroTag,
-                        ),
-                      ));
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => UserAttendanceDetailScreen(
+                        userId: student['user_id'],
+                        userName: student['full_name'],
+                        heroTag: uniqueHeroTag,
+                      ),
+                    ),
+                  );
                 }
               },
               cells: [
-                DataCell(Text((index + 1).toString(),
-                    style: TextStyle(color: onSurfaceColor))),
+                DataCell(
+                  Text(
+                    (index + 1).toString(),
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontSize: 12.5,
+                      color: textSecondary,
+                    ),
+                  ),
+                ),
                 DataCell(
                   Hero(
                     tag: uniqueHeroTag,
                     child: Material(
                       color: Colors.transparent,
-                      child: Text(student['full_name'] ?? 'N/A',
-                          style: TextStyle(color: onSurfaceColor)),
+                      child: Text(
+                        student['full_name'] ?? 'ያልታወቀ',
+                        style: cellStyle.copyWith(fontWeight: FontWeight.w500),
+                      ),
                     ),
                   ),
                 ),
-                DataCell(Text((student['present_count'] ?? 0).toString(),
-                    style: TextStyle(color: onSurfaceColor))),
-                DataCell(Text((student['absent_count'] ?? 0).toString(),
-                    style: TextStyle(color: onSurfaceColor))),
-                DataCell(Text((student['late_count'] ?? 0).toString(),
-                    style: TextStyle(color: onSurfaceColor))),
                 DataCell(
-                  Text(percentage.toStringAsFixed(1),
-                      style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: percentage >= 80
-                              ? successColor
-                              : (percentage >= 50
-                                  ? warningColor
-                                  : dangerColor))),
+                  Text(
+                    (student['present_count'] ?? 0).toString(),
+                    style: cellStyle,
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    (student['absent_count'] ?? 0).toString(),
+                    style: cellStyle,
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    (student['late_count'] ?? 0).toString(),
+                    style: cellStyle,
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    '${percentage.toStringAsFixed(1)}%',
+                    style: GoogleFonts.notoSansEthiopic(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: pctColor,
+                    ),
+                  ),
                 ),
               ],
             );
@@ -623,5 +1108,3 @@ class _AttendanceSummaryScreenState extends State<AttendanceSummaryScreen> {
     );
   }
 }
-
-// ... (keep the rest of the file the same)}

@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
+import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 
 // --- DATA MODELS ---
 class DepartmentMember {
@@ -277,17 +278,13 @@ class _PlanControlScreenState extends State<PlanControlScreen>
     // Determine the most privileged role to send to backend context
     final userProvider = Provider.of<UserProvider>(context, listen: false);
 
-    // Re-init TabController if role changes tab count requirements
-    final bool isSuperiorAdmin =
-        userProvider.roles.contains('superior_admin') ||
-            userProvider.roles.contains('system_admin');
-    final int requiredTabs = isSuperiorAdmin ? 3 : 2;
-    if (_tabController.length != requiredTabs) {
+    // Keep TabController strictly at 2 tabs (Departments, All Plans).
+    // Section Admin Permissions live uniformly in the AppBar across all modules.
+    if (_tabController.length != 2) {
       _tabController.removeListener(_handleTabSelection);
       _tabController.dispose();
-      _tabController = TabController(length: requiredTabs, vsync: this);
+      _tabController = TabController(length: 2, vsync: this);
       _tabController.addListener(_handleTabSelection);
-      // Trigger rebuild to update TabBar with new controller
       if (mounted) setState(() {});
     }
 
@@ -569,8 +566,6 @@ class _PlanControlScreenState extends State<PlanControlScreen>
               children: [
                 _buildDepartmentGrid(isSuperiorAdmin),
                 _buildPlanList(isSuperiorAdmin),
-                if (isSuperiorAdmin && _tabController.length >= 3)
-                  _buildAdminManagementTab(),
               ],
             ),
       floatingActionButton:
@@ -593,8 +588,38 @@ class _PlanControlScreenState extends State<PlanControlScreen>
           onPressed: () => context.pop()),
       actions: [
         if (isSuperiorAdmin)
+          AdminUxHelpers.sectionAdminAction(
+            context: context,
+            tooltip: 'የእቅድ ክፍል አስተዳዳሪዎችን አስተዳድር',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Scaffold(
+                    backgroundColor: primaryColor,
+                    appBar: AppBar(
+                      backgroundColor: primaryColor,
+                      foregroundColor: onSurfaceColor,
+                      iconTheme: IconThemeData(color: onSurfaceColor),
+                      elevation: 0,
+                      title: Text(
+                        'የእቅድ ክፍል አስተዳዳሪዎች',
+                        style: GoogleFonts.notoSerifEthiopic(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 18,
+                          color: onSurfaceColor,
+                        ),
+                      ),
+                    ),
+                    body: _buildAdminManagementTab(),
+                  ),
+                ),
+              );
+            },
+          ),
+        if (isSuperiorAdmin)
           PopupMenuButton<String>(
-            icon: const Icon(Icons.settings_backup_restore_rounded),
+            icon: Icon(Icons.settings_backup_restore_rounded, color: onSurfaceColor),
             tooltip: AppLocalizations.of(context)!.planYearEndSetupTooltip,
             color: cardColor,
             itemBuilder: (context) => [
@@ -632,10 +657,6 @@ class _PlanControlScreenState extends State<PlanControlScreen>
           Tab(
               icon: const Icon(Icons.list_alt_rounded),
               text: AppLocalizations.of(context)!.planTabAllPlans),
-          if (isSuperiorAdmin && _tabController.length >= 3)
-            Tab(
-                icon: const Icon(Icons.admin_panel_settings),
-                text: AppLocalizations.of(context)!.planTabPermissions),
         ],
       ),
     );
@@ -699,9 +720,9 @@ class _PlanControlScreenState extends State<PlanControlScreen>
         padding: const EdgeInsets.all(16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            childAspectRatio: 1.0),
+            crossAxisSpacing: 14,
+            mainAxisSpacing: 14,
+            mainAxisExtent: 176),
         itemCount: _allowedDepartments.length,
         itemBuilder: (context, index) {
           final department = _allowedDepartments[index];
@@ -738,53 +759,63 @@ class _PlanControlScreenState extends State<PlanControlScreen>
           _tabController.animateTo(1);
         },
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Icon(Icons.business_rounded,
-                      color: department.color, size: 32),
+                      color: department.color, size: 28),
                   if (canManageDept)
-                    _buildDepartmentMenu(department, isSuperiorAdmin),
+                    SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: _buildDepartmentMenu(department, isSuperiorAdmin),
+                    ),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(department.name,
                       style: GoogleFonts.notoSansEthiopic(
-                          fontSize: 18,
+                          fontSize: 15.5,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white),
+                          color: onSurfaceColor),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                       AppLocalizations.of(context)!
                           .planDeptCardPlansCount(totalCount.toString()),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.notoSansEthiopic(
-                          color: Colors.white70, fontSize: 12)),
-                  const SizedBox(height: 8),
+                          color: onSurfaceColor.withValues(alpha: 0.72),
+                          fontSize: 12)),
                   if (totalCount > 0) ...[
+                    const SizedBox(height: 6),
                     LinearProgressIndicator(
                       value: completionPercentage,
-                      backgroundColor: Colors.white.withValues(alpha: 0.2),
+                      backgroundColor: onSurfaceColor.withValues(alpha: 0.14),
                       color: department.color,
-                      minHeight: 6,
+                      minHeight: 5,
                       borderRadius: BorderRadius.circular(3),
                     ),
                     const SizedBox(height: 4),
                     Text(
                         AppLocalizations.of(context)!.planDeptCardPercentDone(
                             (completionPercentage * 100).toStringAsFixed(0)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.notoSansEthiopic(
                             color: department.color,
-                            fontSize: 12,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.bold)),
                   ]
                 ],
@@ -806,23 +837,23 @@ class _PlanControlScreenState extends State<PlanControlScreen>
         }
         if (value == 'delete') _confirmDeleteDepartment(department);
       },
-      icon: const Icon(Icons.more_vert, color: Colors.white70),
+      icon: Icon(Icons.more_vert, color: onSurfaceColor.withValues(alpha: 0.72)),
       color: cardColor,
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         PopupMenuItem<String>(
           value: 'manage',
           child: ListTile(
-            leading: const Icon(Icons.group_add_outlined, color: Colors.white),
+            leading: Icon(Icons.group_add_outlined, color: onSurfaceColor),
             title: Text(AppLocalizations.of(context)!.planDeptMenuManage,
-                style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+                style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
           ),
         ),
         PopupMenuItem<String>(
           value: 'edit',
           child: ListTile(
-            leading: const Icon(Icons.edit_outlined, color: Colors.white),
+            leading: Icon(Icons.edit_outlined, color: onSurfaceColor),
             title: Text(AppLocalizations.of(context)!.planDeptMenuEdit,
-                style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+                style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
           ),
         ),
         if (isSuperiorAdmin) const PopupMenuDivider(),
@@ -848,7 +879,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
           child: Row(
             children: [
               Text(AppLocalizations.of(context)!.planYearLabel,
-                  style: GoogleFonts.notoSansEthiopic(color: Colors.white70)),
+                  style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor.withValues(alpha: 0.72))),
               const SizedBox(width: 10),
               DropdownButton<int>(
                 value: _selectedYear,
@@ -857,7 +888,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                           value: gregorianYear,
                           child: Text(
                               '${_getEthiopianYear(gregorianYear)} ዓ.ም.',
-                              style: const TextStyle(color: Colors.white)),
+                              style: TextStyle(color: onSurfaceColor)),
                         ))
                     .toList(),
                 onChanged: (newYear) {
@@ -926,11 +957,11 @@ class _PlanControlScreenState extends State<PlanControlScreen>
           Expanded(
             child: TextField(
               onChanged: (value) => setState(() => _searchQuery = value),
-              style: GoogleFonts.notoSansEthiopic(color: Colors.white),
+              style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
               decoration: InputDecoration(
                 hintText: AppLocalizations.of(context)!.planSearchHint,
-                hintStyle: GoogleFonts.notoSansEthiopic(color: Colors.white54),
-                prefixIcon: const Icon(Icons.search, color: Colors.white54),
+                hintStyle: GoogleFonts.notoSansEthiopic(color: onSurfaceColor.withValues(alpha: 0.58)),
+                prefixIcon: Icon(Icons.search, color: onSurfaceColor.withValues(alpha: 0.58)),
                 filled: true,
                 fillColor: cardColor,
                 border: OutlineInputBorder(
@@ -943,24 +974,24 @@ class _PlanControlScreenState extends State<PlanControlScreen>
           const SizedBox(width: 8),
           PopupMenuButton<PlanSortOrder>(
             onSelected: (order) => setState(() => _sortOrder = order),
-            icon: const Icon(Icons.sort, color: Colors.white),
+            icon: Icon(Icons.sort, color: onSurfaceColor),
             color: cardColor,
             itemBuilder: (context) => [
               PopupMenuItem(
                   value: PlanSortOrder.byDate,
                   child: Text(AppLocalizations.of(context)!.planSortLatest,
                       style:
-                          GoogleFonts.notoSansEthiopic(color: Colors.white))),
+                          GoogleFonts.notoSansEthiopic(color: onSurfaceColor))),
               PopupMenuItem(
                   value: PlanSortOrder.byDueDate,
                   child: Text(AppLocalizations.of(context)!.planSortDueDate,
                       style:
-                          GoogleFonts.notoSansEthiopic(color: Colors.white))),
+                          GoogleFonts.notoSansEthiopic(color: onSurfaceColor))),
               PopupMenuItem(
                   value: PlanSortOrder.byStatus,
                   child: Text(AppLocalizations.of(context)!.planSortStatus,
                       style:
-                          GoogleFonts.notoSansEthiopic(color: Colors.white))),
+                          GoogleFonts.notoSansEthiopic(color: onSurfaceColor))),
             ],
           ),
         ],
@@ -1032,8 +1063,8 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                     ? TextDecoration.lineThrough
                                     : null,
                                 color: plan.isDone
-                                    ? Colors.white.withValues(alpha: 0.5)
-                                    : Colors.white))),
+                                    ? onSurfaceColor.withValues(alpha: 0.5)
+                                    : onSurfaceColor))),
                     const SizedBox(width: 8),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
@@ -1046,7 +1077,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                           activeColor: Colors.green,
                           checkColor: primaryColor,
                           side: BorderSide(
-                              color: Colors.white.withValues(alpha: 0.5))),
+                              color: onSurfaceColor.withValues(alpha: 0.5))),
                     ),
                   ],
                 ),
@@ -1055,7 +1086,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                   Text(plan.description!,
                       style: GoogleFonts.notoSansEthiopic(
                           fontSize: 14,
-                          color: Colors.white.withValues(alpha: 0.8)),
+                          color: onSurfaceColor.withValues(alpha: 0.8)),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis),
                 ],
@@ -1069,7 +1100,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                             size: 16, color: department.color),
                         label: Text(department.name,
                             style: GoogleFonts.notoSansEthiopic(
-                                color: Colors.white)),
+                                color: onSurfaceColor)),
                         backgroundColor:
                             department.color.withValues(alpha: 0.3),
                         padding: const EdgeInsets.symmetric(
@@ -1182,10 +1213,10 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                     ? AppLocalizations.of(context)!.planUnknownUser
                     : user.name,
                 style: GoogleFonts.notoSansEthiopic(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+                    color: onSurfaceColor, fontWeight: FontWeight.bold)),
             subtitle: Text(summary,
                 style:
-                    GoogleFonts.notoSans(color: Colors.white70, fontSize: 12)),
+                    GoogleFonts.notoSans(color: onSurfaceColor.withValues(alpha: 0.72), fontSize: 12)),
             children: permissions.map((permission) {
               final department = _allowedDepartments
                   .firstWhere((d) => d.id == permission['departmentId']);
@@ -1193,7 +1224,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                 leading: Icon(Icons.circle,
                     color: permission['departmentColor'], size: 12),
                 title: Text(permission['departmentName'],
-                    style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+                    style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
                 subtitle: Text(
                   permission['role'].toString().capitalize(),
                   style: GoogleFonts.notoSans(
@@ -1203,8 +1234,8 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                       fontWeight: FontWeight.bold),
                 ),
                 trailing: IconButton(
-                  icon: const Icon(Icons.manage_accounts_outlined,
-                      color: Colors.white70),
+                  icon: Icon(Icons.manage_accounts_outlined,
+                      color: onSurfaceColor.withValues(alpha: 0.72)),
                   tooltip: AppLocalizations.of(context)!.planManageRolesTooltip,
                   onPressed: () {
                     _showManageMembersSheet(department);
@@ -1289,7 +1320,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                             style: GoogleFonts.notoSansEthiopic(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white))),
+                                color: onSurfaceColor))),
                     Expanded(
                       child: tempMembers.isEmpty
                           ? Center(
@@ -1297,7 +1328,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                   AppLocalizations.of(context)!
                                       .planDeptMembersEmpty,
                                   style: GoogleFonts.notoSansEthiopic(
-                                      color: Colors.white70)))
+                                      color: onSurfaceColor.withValues(alpha: 0.72))))
                           : ListView.builder(
                               controller: controller,
                               itemCount: tempMembers.length,
@@ -1328,7 +1359,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                               .planUnknownUser
                                           : user.name,
                                       style: GoogleFonts.notoSansEthiopic(
-                                          color: Colors.white)),
+                                          color: onSurfaceColor)),
                                   subtitle: PopupMenuButton<String>(
                                     color: const Color(0xFF2c3e50),
                                     onSelected: (newRole) =>
@@ -1343,9 +1374,9 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                                     ? accentColor
                                                     : (member.role == 'manager'
                                                         ? Colors.blueAccent
-                                                        : Colors.white70))),
-                                        const Icon(Icons.arrow_drop_down,
-                                            color: Colors.white70)
+                                                        : onSurfaceColor.withValues(alpha: 0.72)))),
+                                        Icon(Icons.arrow_drop_down,
+                                            color: onSurfaceColor.withValues(alpha: 0.72))
                                       ],
                                     ),
                                     itemBuilder: (context) => [
@@ -1354,22 +1385,22 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                           child: Text(
                                               AppLocalizations.of(context)!
                                                   .planRoleAdmin,
-                                              style: const TextStyle(
-                                                  color: Colors.white))),
+                                              style: TextStyle(
+                                                  color: onSurfaceColor))),
                                       PopupMenuItem(
                                           value: 'manager',
                                           child: Text(
                                               AppLocalizations.of(context)!
                                                   .planRoleManager,
-                                              style: const TextStyle(
-                                                  color: Colors.white))),
+                                              style: TextStyle(
+                                                  color: onSurfaceColor))),
                                       PopupMenuItem(
                                           value: 'member',
                                           child: Text(
                                               AppLocalizations.of(context)!
                                                   .planRoleMember,
-                                              style: const TextStyle(
-                                                  color: Colors.white))),
+                                              style: TextStyle(
+                                                  color: onSurfaceColor))),
                                     ],
                                   ),
                                   trailing: IconButton(
@@ -1462,7 +1493,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                   ? AppLocalizations.of(context)!.planDeptEditTitle
                   : AppLocalizations.of(context)!.planDeptCreateTitle,
               style: GoogleFonts.notoSansEthiopic(
-                  color: Colors.white, fontWeight: FontWeight.w600)),
+                  color: onSurfaceColor, fontWeight: FontWeight.w600)),
           content: SingleChildScrollView(
             child: Form(
               key: _formKey,
@@ -1472,7 +1503,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                 children: [
                   TextFormField(
                       controller: nameController,
-                      style: GoogleFonts.notoSansEthiopic(color: Colors.white),
+                      style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
                       decoration: _getDialogInputDecoration(
                           AppLocalizations.of(context)!.planDeptNameLabel),
                       validator: (v) => v!.isEmpty
@@ -1481,14 +1512,14 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                   const SizedBox(height: 16),
                   TextFormField(
                       controller: descController,
-                      style: GoogleFonts.notoSansEthiopic(color: Colors.white),
+                      style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
                       decoration: _getDialogInputDecoration(
                           AppLocalizations.of(context)!.planDeptDescLabel),
                       maxLines: 2),
                   const SizedBox(height: 16),
                   Text(AppLocalizations.of(context)!.planDeptColorLabel,
                       style: GoogleFonts.notoSansEthiopic(
-                          color: Colors.white.withValues(alpha: 0.7))),
+                          color: onSurfaceColor.withValues(alpha: 0.7))),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 12,
@@ -1548,12 +1579,12 @@ class _PlanControlScreenState extends State<PlanControlScreen>
       builder: (context) => AlertDialog(
         backgroundColor: cardColor,
         title: Text(AppLocalizations.of(context)!.planSelectMemberTitle,
-            style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+            style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
         content: SizedBox(
           width: double.maxFinite,
           child: availableUsers.isEmpty
               ? Text(AppLocalizations.of(context)!.planNoAvailableMembers,
-                  style: GoogleFonts.notoSansEthiopic(color: Colors.white70))
+                  style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor.withValues(alpha: 0.72)))
               : ListView.builder(
                   shrinkWrap: true,
                   itemCount: availableUsers.length,
@@ -1566,7 +1597,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                               : null),
                       title: Text(user.name,
                           style: GoogleFonts.notoSansEthiopic(
-                              color: Colors.white)),
+                              color: onSurfaceColor)),
                       onTap: () {
                         Navigator.of(context).pop(user);
                       },
@@ -1627,7 +1658,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                     ? AppLocalizations.of(context)!.planEditTitle
                     : AppLocalizations.of(context)!.planAddTitle,
                 style: GoogleFonts.notoSansEthiopic(
-                    color: Colors.white, fontWeight: FontWeight.w600)),
+                    color: onSurfaceColor, fontWeight: FontWeight.w600)),
             content: SingleChildScrollView(
               child: Form(
                 key: _formKey,
@@ -1638,7 +1669,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                     TextFormField(
                         controller: _titleController,
                         style:
-                            GoogleFonts.notoSansEthiopic(color: Colors.white),
+                            GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
                         decoration: _getDialogInputDecoration(
                             AppLocalizations.of(context)!.planTitleLabel),
                         validator: (v) => v!.isEmpty
@@ -1648,14 +1679,14 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                     TextFormField(
                         controller: _descriptionController,
                         style:
-                            GoogleFonts.notoSansEthiopic(color: Colors.white),
+                            GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
                         decoration: _getDialogInputDecoration(
                             AppLocalizations.of(context)!.planDescLabel),
                         maxLines: 3),
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
                       initialValue: selectedAcademicYear,
-                      style: GoogleFonts.notoSansEthiopic(color: Colors.white),
+                      style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
                       dropdownColor: cardColor,
                       decoration: _getDialogInputDecoration(
                           AppLocalizations.of(context)!.planAcademicYearLabel),
@@ -1677,7 +1708,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                     const SizedBox(height: 16),
                     DropdownButtonFormField<int>(
                       initialValue: selectedDeptId,
-                      style: GoogleFonts.notoSansEthiopic(color: Colors.white),
+                      style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor),
                       dropdownColor: cardColor,
                       decoration: _getDialogInputDecoration(
                           AppLocalizations.of(context)!.planDeptLabel),
@@ -1696,7 +1727,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                     const SizedBox(height: 16),
                     Text(AppLocalizations.of(context)!.planAssigneeLabel,
                         style: GoogleFonts.notoSansEthiopic(
-                            color: Colors.white.withValues(alpha: 0.7))),
+                            color: onSurfaceColor.withValues(alpha: 0.7))),
                     const SizedBox(height: 8),
                     InkWell(
                       onTap: () async {
@@ -1712,7 +1743,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                         decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.5))),
+                                color: onSurfaceColor.withValues(alpha: 0.5))),
                         child: Row(
                           children: [
                             if (selectedAssignee != null) ...[
@@ -1726,7 +1757,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                               const SizedBox(width: 12),
                               Text(selectedAssignee.name,
                                   style: GoogleFonts.notoSansEthiopic(
-                                      color: Colors.white)),
+                                      color: onSurfaceColor)),
                             ] else ...[
                               const CircleAvatar(
                                   radius: 16,
@@ -1736,7 +1767,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                   AppLocalizations.of(context)!
                                       .planAssigneeNotSelected,
                                   style: GoogleFonts.notoSansEthiopic(
-                                      color: Colors.white70)),
+                                      color: onSurfaceColor.withValues(alpha: 0.72))),
                             ],
                             const Spacer(),
                             Text(
@@ -1753,9 +1784,9 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.05),
+                        color: onSurfaceColor.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white10),
+                        border: Border.all(color: onSurfaceColor.withValues(alpha: 0.12)),
                       ),
                       child: Row(
                         children: [
@@ -1773,7 +1804,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                               selectedDate!)
                                           .toString(),
                                   style: GoogleFonts.notoSansEthiopic(
-                                      color: Colors.white,
+                                      color: onSurfaceColor,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600),
                                 ),
@@ -1782,7 +1813,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                                     EthiopianDate.fromGregorian(selectedDate!)
                                         .toString(),
                                     style: GoogleFonts.notoSansEthiopic(
-                                        color: Colors.white38, fontSize: 11),
+                                        color: onSurfaceColor.withValues(alpha: 0.45), fontSize: 11),
                                   ),
                               ],
                             ),
@@ -1827,7 +1858,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                       title: Text(
                           AppLocalizations.of(context)!.planHighPriorityLabel,
                           style: GoogleFonts.notoSansEthiopic(
-                              color: Colors.white)),
+                              color: onSurfaceColor)),
                       value: isHighPriority,
                       activeThumbColor: accentColor,
                       onChanged: (val) =>
@@ -1835,31 +1866,31 @@ class _PlanControlScreenState extends State<PlanControlScreen>
                       secondary: Icon(Icons.local_fire_department,
                           color: isHighPriority
                               ? Colors.orange.shade400
-                              : Colors.white70),
+                              : onSurfaceColor.withValues(alpha: 0.72)),
                     ),
                     SwitchListTile(
                       title: Text(
                           AppLocalizations.of(context)!.planRecurringLabel,
                           style: GoogleFonts.notoSansEthiopic(
-                              color: Colors.white)),
+                              color: onSurfaceColor)),
                       value: isRecurring,
                       activeThumbColor: accentColor,
                       onChanged: (val) =>
                           setDialogState(() => isRecurring = val),
                       secondary: Icon(Icons.autorenew,
-                          color: isRecurring ? accentColor : Colors.white70),
+                          color: isRecurring ? accentColor : onSurfaceColor.withValues(alpha: 0.72)),
                     ),
                     if (isEditing)
                       SwitchListTile(
                         title: Text(
                             AppLocalizations.of(context)!.planStatusDoneLabel,
                             style: GoogleFonts.notoSansEthiopic(
-                                color: Colors.white)),
+                                color: onSurfaceColor)),
                         value: isDone,
                         activeThumbColor: Colors.green,
                         onChanged: (val) => setDialogState(() => isDone = val),
                         secondary: Icon(Icons.check_circle_outline,
-                            color: isDone ? Colors.green : Colors.white70),
+                            color: isDone ? Colors.green : onSurfaceColor.withValues(alpha: 0.72)),
                       )
                   ],
                 ),
@@ -1917,10 +1948,10 @@ class _PlanControlScreenState extends State<PlanControlScreen>
       builder: (context) => AlertDialog(
         backgroundColor: cardColor,
         title: Text(AppLocalizations.of(context)!.planRolloverTitle,
-            style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+            style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
         content: Text(
           "${AppLocalizations.of(context)!.planRolloverMessagePart1} ${_getEthiopianYear(sourceYear)} ${AppLocalizations.of(context)!.planRolloverMessagePart2} ${_getEthiopianYear(destinationYear)}${AppLocalizations.of(context)!.planRolloverMessagePart3}",
-          style: GoogleFonts.notoSansEthiopic(color: Colors.white70),
+          style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor.withValues(alpha: 0.72)),
         ),
         actions: [
           TextButton(
@@ -1972,7 +2003,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
         content: Text(
           AppLocalizations.of(context)!.planUndoRolloverMessage(
               _getEthiopianYear(yearToClear).toString()),
-          style: GoogleFonts.notoSansEthiopic(color: Colors.white70),
+          style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor.withValues(alpha: 0.72)),
         ),
         actions: <Widget>[
           TextButton(
@@ -2045,11 +2076,11 @@ class _PlanControlScreenState extends State<PlanControlScreen>
       builder: (BuildContext context) => AlertDialog(
         backgroundColor: cardColor,
         title: Text(title,
-            style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+            style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
         content: Text(
           content,
           style: GoogleFonts.notoSansEthiopic(
-              color: Colors.white.withValues(alpha: 0.8)),
+              color: onSurfaceColor.withValues(alpha: 0.8)),
         ),
         actions: <Widget>[
           TextButton(
@@ -2074,19 +2105,19 @@ class _PlanControlScreenState extends State<PlanControlScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 80, color: Colors.white.withValues(alpha: 0.3)),
+            Icon(icon, size: 80, color: onSurfaceColor.withValues(alpha: 0.3)),
             const SizedBox(height: 16),
             Text(title,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.notoSansEthiopic(
                     fontSize: 18,
-                    color: Colors.white,
+                    color: onSurfaceColor,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(subtitle,
                 textAlign: TextAlign.center,
                 style: GoogleFonts.notoSansEthiopic(
-                    fontSize: 14, color: Colors.white.withValues(alpha: 0.7))),
+                    fontSize: 14, color: onSurfaceColor.withValues(alpha: 0.7))),
           ],
         ),
       ),
@@ -2097,9 +2128,9 @@ class _PlanControlScreenState extends State<PlanControlScreen>
     return InputDecoration(
       labelText: label,
       labelStyle: GoogleFonts.notoSansEthiopic(
-          color: Colors.white.withValues(alpha: 0.7)),
+          color: onSurfaceColor.withValues(alpha: 0.7)),
       enabledBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.5))),
+          borderSide: BorderSide(color: onSurfaceColor.withValues(alpha: 0.5))),
       focusedBorder:
           OutlineInputBorder(borderSide: BorderSide(color: accentColor)),
       errorStyle: GoogleFonts.notoSansEthiopic(),
@@ -2121,7 +2152,7 @@ class _PlanControlScreenState extends State<PlanControlScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message,
-          style: GoogleFonts.notoSansEthiopic(color: Colors.white)),
+          style: GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
       backgroundColor: Colors.red.shade700,
       behavior: SnackBarBehavior.fixed,
     ));

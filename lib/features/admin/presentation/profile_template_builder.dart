@@ -1,14 +1,14 @@
 // lib/admin/profile_template_builder_screen.dart
 
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/template_service.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 
 // --- Colors ---
-const Color primaryColor = Color.fromARGB(255, 1, 37, 100);
-const Color dangerColor = Color(0xFFDC3545);
-const Color successColor = Color(0xFF198754);
+const Color primaryColor = AppColors.primaryColor;
+const Color dangerColor = AppColors.dangerLight;
+const Color successColor = AppColors.successLight;
 
 // --- Translation Maps ---
 const Map<String, String> _managedByTranslations = {
@@ -47,7 +47,8 @@ const Map<String, String> _fieldTypeTranslations = {
 };
 
 class ProfileTemplateBuilderScreen extends StatefulWidget {
-  const ProfileTemplateBuilderScreen({super.key});
+  final bool embedded;
+  const ProfileTemplateBuilderScreen({super.key, this.embedded = false});
   @override
   State<ProfileTemplateBuilderScreen> createState() =>
       _ProfileTemplateBuilderScreenState();
@@ -541,13 +542,15 @@ class _ProfileTemplateBuilderScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Iconsax.arrow_left),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          title:
-              Text('የመገለጫ አብነት ግንባታ', style: GoogleFonts.notoSansEthiopic())),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              title: Text('የመገለጫ አብነት ግንባታ',
+                  style: GoogleFonts.notoSansEthiopic())),
       body: FutureBuilder<List<dynamic>>(
         future: _fieldsFuture,
         builder: (context, snapshot) {
@@ -573,8 +576,8 @@ class _ProfileTemplateBuilderScreenState
                   child: ExpansionTile(
                     leading: Icon(
                         field['managed_by'] == 'ADMIN'
-                            ? Iconsax.security_user
-                            : Iconsax.user,
+                            ? Icons.admin_panel_settings_outlined
+                            : Icons.person_outline_rounded,
                         color: primaryColor),
                     title: Text(field['name'],
                         style: GoogleFonts.notoSansEthiopic(
@@ -595,10 +598,10 @@ class _ProfileTemplateBuilderScreenState
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                            icon: const Icon(Iconsax.edit, color: primaryColor),
+                            icon: const Icon(Icons.edit_outlined, color: primaryColor),
                             onPressed: () => _showEditFieldDialog(field)),
                         IconButton(
-                            icon: const Icon(Iconsax.trash, color: dangerColor),
+                            icon: const Icon(Icons.delete_outline_rounded, color: dangerColor),
                             onPressed: () => _deleteField(field['id'])),
                       ],
                     ),
@@ -607,7 +610,7 @@ class _ProfileTemplateBuilderScreenState
                             title: Text(opt['option_value'],
                                 style: GoogleFonts.notoSansEthiopic()),
                             trailing: IconButton(
-                                icon: const Icon(Iconsax.close_circle,
+                                icon: const Icon(Icons.close_rounded,
                                     color: Colors.grey),
                                 onPressed: () => _deleteOption(opt['id'])),
                           )),
@@ -619,7 +622,7 @@ class _ProfileTemplateBuilderScreenState
                         'VOTE'
                       ].contains(field['type']?.toString().toUpperCase()))
                         TextButton.icon(
-                            icon: const Icon(Iconsax.add),
+                            icon: const Icon(Icons.add_rounded),
                             label: Text('አማራጭ ያክሉ',
                                 style: GoogleFonts.notoSansEthiopic()),
                             onPressed: () => _showAddOptionDialog(field)),
@@ -632,7 +635,7 @@ class _ProfileTemplateBuilderScreenState
         },
       ),
       floatingActionButton: FloatingActionButton(
-          onPressed: _showAddFieldDialog, child: const Icon(Iconsax.add)),
+          onPressed: _showAddFieldDialog, child: const Icon(Icons.add_rounded)),
     );
   }
 

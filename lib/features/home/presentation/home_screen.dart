@@ -1,31 +1,26 @@
-import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/language_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/widgets/app_drawer.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'dart:ui';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
-import 'package:provider/provider.dart';
-
-// Screens
+import 'package:amde_haymanot_abalat_guday/features/activities/presentation/chat_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/home/presentation/homepage.dart';
 import 'package:amde_haymanot_abalat_guday/features/learning/presentation/learning_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/profile/presentation/profile_screen.dart';
-import 'package:amde_haymanot_abalat_guday/features/activities/presentation/chat_screen.dart';
-
-// Providers
-import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
-import 'package:amde_haymanot_abalat_guday/core/providers/language_provider.dart';
-
-// Constants
-import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
-
-// #########################################################################
-// SCREEN: HomeScreen (Main Container)
-// #########################################################################
+import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  /// Opens the app's main navigation drawer from any nested tab screen.
+  static void openDrawer(BuildContext context) {
+    final state = context.findAncestorStateOfType<_HomeScreenState>();
+    state?.openDrawer();
+  }
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -35,7 +30,12 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  void openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
   void _onItemTapped(int index) {
+    if (_selectedIndex == index) return;
     setState(() {
       _selectedIndex = index;
     });
@@ -48,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final userId = userProvider.userProfile?['id']?.toString() ?? 'anonymous';
 
     final List<Widget> pages = [
-      const UnifiedHomePage(),
+      UnifiedHomePage(onNavigateTab: _onItemTapped),
       const ChatScreen(),
       const LearningScreen(),
       const ProfileScreen(),
@@ -58,16 +58,15 @@ class _HomeScreenState extends State<HomeScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth > 700) {
-            // Tablet/Desktop Layout
             return _TabletLayout(
               selectedIndex: _selectedIndex,
               onItemTapped: _onItemTapped,
               pages: pages,
               userId: userId,
               languageProvider: languageProvider,
+              scaffoldKey: _scaffoldKey,
             );
           } else {
-            // Mobile Layout
             return _MobileLayout(
               selectedIndex: _selectedIndex,
               onItemTapped: _onItemTapped,
@@ -82,10 +81,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
-// #########################################################################
-// RESPONSIVE LAYOUTS (Restored)
-// #########################################################################
 
 class _MobileLayout extends StatelessWidget {
   final int selectedIndex;
@@ -110,14 +105,10 @@ class _MobileLayout extends StatelessWidget {
 
     return Scaffold(
       key: scaffoldKey,
-      // =========== THE FIX IS HERE ===========
-      // Assign the AppDrawer to the Scaffold's drawer property.
       drawer: AppDrawer(
         selectedIndex: selectedIndex,
         onItemTapped: onItemTapped,
       ),
-      // =======================================
-      // AppBar removed to allow child screens to control their own headers
       body: IndexedStack(
         index: selectedIndex,
         children: pages,
@@ -137,6 +128,7 @@ class _TabletLayout extends StatelessWidget {
   final List<Widget> pages;
   final String userId;
   final LanguageProvider languageProvider;
+  final GlobalKey<ScaffoldState> scaffoldKey;
 
   const _TabletLayout({
     required this.selectedIndex,
@@ -144,11 +136,20 @@ class _TabletLayout extends StatelessWidget {
     required this.pages,
     required this.userId,
     required this.languageProvider,
+    required this.scaffoldKey,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final divider = isDark ? AppColors.darkBorder : AppColors.borderColor;
+
     return Scaffold(
+      key: scaffoldKey,
+      drawer: AppDrawer(
+        selectedIndex: selectedIndex,
+        onItemTapped: onItemTapped,
+      ),
       body: Row(
         children: [
           AppNavigationRail(
@@ -156,7 +157,7 @@ class _TabletLayout extends StatelessWidget {
             onDestinationSelected: onItemTapped,
             userId: userId,
           ),
-          const VerticalDivider(thickness: 1, width: 1),
+          VerticalDivider(thickness: 1, width: 1, color: divider),
           Expanded(
             child: IndexedStack(
               index: selectedIndex,
@@ -168,10 +169,6 @@ class _TabletLayout extends StatelessWidget {
     );
   }
 }
-
-// #########################################################################
-// WIDGET 2: ModernAppBar (Restored and Fixed)
-// #########################################################################
 
 class ModernAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -196,49 +193,40 @@ class ModernAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       leading: showBackButton
           ? IconButton(
-              icon: Icon(Iconsax.arrow_left,
-                  color: Theme.of(context).appBarTheme.foregroundColor),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: Theme.of(context).appBarTheme.foregroundColor,
+              ),
               onPressed: () => Navigator.of(context).pop(),
             )
           : Builder(
               builder: (context) => IconButton(
-                icon: Icon(Iconsax.menu,
-                    color: Theme.of(context).appBarTheme.foregroundColor),
+                icon: Icon(
+                  Icons.menu_rounded,
+                  color: Theme.of(context).appBarTheme.foregroundColor,
+                ),
                 onPressed: () => Scaffold.of(context).openDrawer(),
                 tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
               ),
             ),
       title: Text(
         title,
-        style: currentLocale.languageCode == 'am'
-            ? GoogleFonts.notoSansEthiopic(
-                color: Theme.of(context).appBarTheme.foregroundColor,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              )
-            : GoogleFonts.roboto(
-                color: Theme.of(context).appBarTheme.foregroundColor,
-                fontSize: 20,
-                fontWeight: FontWeight.w500,
-              ),
+        style: GoogleFonts.notoSansEthiopic(
+          color: Theme.of(context).appBarTheme.foregroundColor,
+          fontSize: 19,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       actions: [
         IconButton(
           icon: Icon(
-              context.watch<ThemeProvider>().isDarkMode(context)
-                  ? Iconsax.sun_1
-                  : Iconsax.moon,
-              color: Theme.of(context).appBarTheme.foregroundColor),
+            context.watch<ThemeProvider>().isDarkMode(context)
+                ? Icons.light_mode_outlined
+                : Icons.dark_mode_outlined,
+            color: Theme.of(context).appBarTheme.foregroundColor,
+          ),
           tooltip: AppLocalizations.of(context)!.settingsTheme,
           onPressed: () => context.read<ThemeProvider>().toggleTheme(),
-        ),
-        IconButton(
-          icon: Icon(Icons.language,
-              color: Theme.of(context).appBarTheme.foregroundColor),
-          tooltip: AppLocalizations.of(context)!.settingsLanguageToggleTooltip,
-          onPressed: () {
-            languageProvider.toggleLocale();
-          },
         ),
       ],
     );
@@ -248,15 +236,8 @@ class ModernAppBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
 
-// #########################################################################
-// WIDGET 3: AppBottomNavBar (Restored and Fixed)
-// #########################################################################
-
-// --- Constants ---
-const Color premiumDark = Color(0xFF0F172A);
-const Color premiumGold = Color(0xFFC5A059);
-
-class AppBottomNavBar extends StatefulWidget {
+/// Floating Pill Dock Bottom Navigation Bar with crisp Material Rounded icons.
+class AppBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final Function(int) onItemTapped;
   final AppLocalizations l10n;
@@ -269,331 +250,119 @@ class AppBottomNavBar extends StatefulWidget {
   });
 
   @override
-  State<AppBottomNavBar> createState() => _AppBottomNavBarState();
-}
-
-class _AppBottomNavBarState extends State<AppBottomNavBar>
-    with TickerProviderStateMixin {
-  late AnimationController _morphController;
-  late AnimationController _rippleController;
-  late Animation<double> _morphAnimation;
-  int _previousIndex = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _morphController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _rippleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _morphAnimation = CurvedAnimation(
-      parent: _morphController,
-      curve: Curves.elasticOut,
-    );
-    _previousIndex = widget.selectedIndex;
-  }
-
-  @override
-  void didUpdateWidget(AppBottomNavBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != widget.selectedIndex) {
-      _previousIndex = oldWidget.selectedIndex;
-      _morphController.forward(from: 0);
-      _rippleController.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _morphController.dispose();
-    _rippleController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-    final isDark = themeProvider.isDarkMode(context);
-    final bgColor = isDark ? const Color(0xFF131C31) : Colors.white;
-    final selectedBg =
-        isDark ? const Color(0xFF2563EB) : const Color(0xFF1B4B8A);
-    final selectedText = Colors.white;
-    final unselectedIcon = isDark ? Colors.white54 : const Color(0xFF64748B);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor =
+        isDark ? AppColors.darkBackground : AppColors.backgroundColor;
+    final dockColor = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final border = isDark ? AppColors.darkBorder : AppColors.borderColor;
+    final activeBg = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final activeFg = isDark ? AppColors.darkOnPrimary : AppColors.onPrimary;
+    final inactiveColor =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
 
-    return AnimatedBuilder(
-      animation: _morphAnimation,
-      builder: (context, child) {
-        return Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          height: 75,
-          child: Stack(
-            children: [
-              // Morphing island background
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: MorphingIslandPainter(
-                    selectedIndex: widget.selectedIndex,
-                    previousIndex: _previousIndex,
-                    progress: _morphAnimation.value,
-                    isDark: isDark,
-                    primaryColor: selectedBg,
-                  ),
+    final items = [
+      (
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
+        label: 'ዋና ገጽ',
+      ),
+      (
+        icon: Icons.forum_outlined,
+        activeIcon: Icons.forum_rounded,
+        label: 'መልዕክት',
+      ),
+      (
+        icon: Icons.menu_book_outlined,
+        activeIcon: Icons.menu_book_rounded,
+        label: 'ትምህርት',
+      ),
+      (
+        icon: Icons.person_outline_rounded,
+        activeIcon: Icons.person_rounded,
+        label: 'መገለጫ',
+      ),
+    ];
+
+    return Container(
+      color: bgColor,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: dockColor,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: border, width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
-              ),
-              // Glassmorphism overlay
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(35),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
+              ],
+            ),
+            child: Row(
+              children: List.generate(items.length, (i) {
+                final item = items[i];
+                final isSelected = selectedIndex == i;
+                return Expanded(
+                  flex: isSelected ? 3 : 2,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      onItemTapped(i);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            bgColor.withValues(alpha: 0.7),
-                            bgColor.withValues(alpha: 0.5),
+                        color: isSelected ? activeBg : Colors.transparent,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            isSelected ? item.activeIcon : item.icon,
+                            size: 20,
+                            color: isSelected ? activeFg : inactiveColor,
+                          ),
+                          if (isSelected) ...[
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.notoSansEthiopic(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: activeFg,
+                                ),
+                              ),
+                            ),
                           ],
-                        ),
-                        borderRadius: BorderRadius.circular(35),
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : Colors.black.withValues(alpha: 0.05),
-                          width: 1.5,
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                ),
-              ),
-              // Navigation items
-              Positioned.fill(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _FloatingNavItem(
-                      icon: Iconsax.home_2,
-                      activeIcon: Iconsax.home_25,
-                      label: widget.l10n.homePageTitle,
-                      isSelected: widget.selectedIndex == 0,
-                      onTap: () => widget.onItemTapped(0),
-                      selectedBg: selectedBg,
-                      selectedText: selectedText,
-                      unselectedIcon: unselectedIcon,
-                      animationProgress:
-                          widget.selectedIndex == 0 ? _morphAnimation.value : 0,
-                    ),
-                    _FloatingNavItem(
-                      icon: Iconsax.messages_1,
-                      activeIcon: Iconsax.messages_15,
-                      label: widget.l10n.chatPageTitle,
-                      isSelected: widget.selectedIndex == 1,
-                      onTap: () => widget.onItemTapped(1),
-                      selectedBg: selectedBg,
-                      selectedText: selectedText,
-                      unselectedIcon: unselectedIcon,
-                      animationProgress:
-                          widget.selectedIndex == 1 ? _morphAnimation.value : 0,
-                    ),
-                    _FloatingNavItem(
-                      icon: Iconsax.teacher,
-                      activeIcon: Iconsax.teacher5,
-                      label: widget.l10n.learningPageTitle,
-                      isSelected: widget.selectedIndex == 2,
-                      onTap: () => widget.onItemTapped(2),
-                      selectedBg: selectedBg,
-                      selectedText: selectedText,
-                      unselectedIcon: unselectedIcon,
-                      animationProgress:
-                          widget.selectedIndex == 2 ? _morphAnimation.value : 0,
-                    ),
-                    _FloatingNavItem(
-                      icon: Iconsax.user,
-                      activeIcon: Iconsax.user5,
-                      label: widget.l10n.profilePageTitle,
-                      isSelected: widget.selectedIndex == 3,
-                      onTap: () => widget.onItemTapped(3),
-                      selectedBg: selectedBg,
-                      selectedText: selectedText,
-                      unselectedIcon: unselectedIcon,
-                      animationProgress:
-                          widget.selectedIndex == 3 ? _morphAnimation.value : 0,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _FloatingNavItem extends StatelessWidget {
-  final IconData icon;
-  final IconData activeIcon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final Color selectedBg;
-  final Color selectedText;
-  final Color unselectedIcon;
-  final double animationProgress;
-
-  const _FloatingNavItem({
-    required this.icon,
-    required this.activeIcon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    required this.selectedBg,
-    required this.selectedText,
-    required this.unselectedIcon,
-    required this.animationProgress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        onTap();
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Transform.translate(
-            offset: Offset(0,
-                isSelected ? -Interpolation.lerp(0, 4, animationProgress) : 0),
-            child: Transform.scale(
-              scale: isSelected
-                  ? Interpolation.lerp(1.0, 1.2, animationProgress)
-                  : 1.0,
-              child: Icon(
-                isSelected ? activeIcon : icon,
-                color: isSelected
-                    ? Color.lerp(unselectedIcon, selectedBg, animationProgress)
-                    : unselectedIcon,
-                size: 26,
-              ),
+                );
+              }),
             ),
           ),
-          const SizedBox(height: 4),
-          AnimatedOpacity(
-            opacity: isSelected ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 300),
-            child: Text(
-              label,
-              style: l10n.localeName == 'am'
-                  ? GoogleFonts.notoSansEthiopic(
-                      color: isDark(context) ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    )
-                  : GoogleFonts.poppins(
-                      color: isDark(context) ? Colors.white : Colors.black87,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 11,
-                    ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
-
-  bool isDark(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark;
 }
-
-/// Helper for simple interpolation
-class Interpolation {
-  static double lerp(double start, double end, double t) =>
-      start + (end - start) * t;
-}
-
-class MorphingIslandPainter extends CustomPainter {
-  final int selectedIndex;
-  final int previousIndex;
-  final double progress;
-  final bool isDark;
-  final Color primaryColor;
-
-  MorphingIslandPainter({
-    required this.selectedIndex,
-    required this.previousIndex,
-    required this.progress,
-    required this.isDark,
-    required this.primaryColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Calculate item width
-    final itemWidth = size.width / 4;
-
-    // Calculate positions
-    final double prevX = (previousIndex * itemWidth) + (itemWidth / 2);
-    final double targetX = (selectedIndex * itemWidth) + (itemWidth / 2);
-
-    // Interpolate current X
-    final double currentX = prevX + (targetX - prevX) * progress;
-
-    // Draw the active indicator blob
-    final blobPaint = Paint()
-      ..color = primaryColor.withValues(alpha: isDark ? 0.8 : 1.0)
-      ..maskFilter =
-          MaskFilter.blur(BlurStyle.normal, 10 * (1 - progress).abs());
-
-    // Morphing factor (stretching while moving)
-    final distance = (targetX - prevX).abs();
-    final stretch =
-        (progress < 0.5 ? progress : 1 - progress) * (distance / 40);
-
-    final Rect blobRect = Rect.fromCenter(
-      center: Offset(currentX, size.height / 2),
-      width: 50 + stretch * 20,
-      height: 45 - stretch * 5,
-    );
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(blobRect, Radius.circular(22)),
-      blobPaint,
-    );
-
-    // Draw subtle glow
-    final glowPaint = Paint()
-      ..color = primaryColor.withValues(alpha: isDark ? 0.3 : 0.2)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 20);
-
-    canvas.drawCircle(
-      Offset(currentX, size.height / 2),
-      25 + stretch * 10,
-      glowPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant MorphingIslandPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.selectedIndex != selectedIndex;
-  }
-}
-
-// #########################################################################
-// WIDGET 4: AppNavigationRail (Restored and Fixed)
-// #########################################################################
 
 class AppNavigationRail extends StatelessWidget {
   final int selectedIndex;
@@ -609,93 +378,72 @@ class AppNavigationRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final currentLocale =
-        l10n.localeName == 'am' ? const Locale('am') : const Locale('en');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? AppColors.darkSurface : AppColors.surfaceColor;
+    final primary = isDark ? AppColors.darkPrimary : AppColors.primaryColor;
+    final pill = isDark ? AppColors.darkPrimarySoft : AppColors.primarySoft;
+    final inactive =
+        isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final gold = isDark ? AppColors.accentDark : AppColors.accentColor;
 
     return Material(
+      color: surface,
       child: NavigationRail(
         selectedIndex: selectedIndex,
         onDestinationSelected: onDestinationSelected,
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        selectedIconTheme:
-            IconThemeData(color: Theme.of(context).primaryColor, size: 28),
-        unselectedIconTheme:
-            IconThemeData(color: Theme.of(context).disabledColor, size: 26),
+        backgroundColor: surface,
         labelType: NavigationRailLabelType.all,
         useIndicator: true,
-        indicatorColor: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+        indicatorColor: pill,
+        selectedIconTheme: IconThemeData(color: primary, size: 22),
+        unselectedIconTheme: IconThemeData(color: inactive, size: 22),
+        selectedLabelTextStyle: GoogleFonts.notoSansEthiopic(
+          color: primary,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelTextStyle: GoogleFonts.notoSansEthiopic(
+          color: inactive,
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+        ),
         leading: Padding(
-          padding: const EdgeInsets.only(bottom: 16.0),
-          child: Hero(
-            tag: 'app_logo',
-            child: Material(
-              color: Colors.transparent,
-              child: CircleAvatar(
-                radius: 24,
-                backgroundColor: Theme.of(context).primaryColor,
-                child: Icon(Iconsax.home_2,
-                    color: Theme.of(context).colorScheme.onPrimary, size: 28),
-              ),
+          padding: const EdgeInsets.only(top: 12, bottom: 20),
+          child: Container(
+            width: 44,
+            height: 44,
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(color: gold.withValues(alpha: 0.7), width: 1.5),
             ),
+            child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
           ),
         ),
-        destinations: [
-          _buildNavRailDestination(
-            context: context,
-            icon: Iconsax.home_2,
-            label: l10n.homePageTitle,
-            isSelected: selectedIndex == 0,
-            locale: currentLocale,
+        destinations: const [
+          NavigationRailDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
+            label: Text('ዋና ገጽ'),
           ),
-          _buildNavRailDestination(
-            context: context,
-            icon: Iconsax.messages_1,
-            label: l10n.chatPageTitle,
-            isSelected: selectedIndex == 1,
-            locale: currentLocale,
+          NavigationRailDestination(
+            icon: Icon(Icons.forum_outlined),
+            selectedIcon: Icon(Icons.forum_rounded),
+            label: Text('መልዕክት'),
           ),
-          _buildNavRailDestination(
-            context: context,
-            icon: Iconsax.book_1,
-            label: l10n.learningPageTitle,
-            isSelected: selectedIndex == 2,
-            locale: currentLocale,
+          NavigationRailDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            selectedIcon: Icon(Icons.menu_book_rounded),
+            label: Text('ትምህርት'),
           ),
-          _buildNavRailDestination(
-            context: context,
-            icon: Iconsax.profile_circle,
-            label: l10n.profilePageTitle,
-            isSelected: selectedIndex == 3,
-            locale: currentLocale,
+          NavigationRailDestination(
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: Text('መገለጫ'),
           ),
         ],
       ),
     );
   }
-}
-
-NavigationRailDestination _buildNavRailDestination({
-  required IconData icon,
-  required String label,
-  required bool isSelected,
-  required Locale? locale,
-  required BuildContext context,
-}) {
-  return NavigationRailDestination(
-    icon: Icon(icon, size: 24, color: Theme.of(context).disabledColor),
-    selectedIcon: Icon(icon, size: 26, color: Theme.of(context).primaryColor),
-    label: Text(
-      label,
-      style: TextStyle(
-        color: isSelected
-            ? Theme.of(context).primaryColor
-            : Theme.of(context).disabledColor,
-        fontSize: 12,
-        fontFamily:
-            locale?.languageCode == 'am' ? 'NotoSansEthiopic' : 'Roboto',
-        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-      ),
-    ),
-  );
 }

@@ -3,7 +3,6 @@
 import 'package:amde_haymanot_abalat_guday/features/profile/presentation/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:animate_do/animate_do.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_service.dart';
 import 'package:amde_haymanot_abalat_guday/core/network/api_service.dart';
@@ -227,7 +226,7 @@ class _ManagementTabState extends State<_ManagementTab> {
                         onPressed: () {
                           // Logic to add user if needed or export list
                         },
-                        icon: const Icon(Iconsax.export, size: 18),
+                        icon: const Icon(Icons.ios_share_rounded, size: 18),
                         label: const Text("Export"),
                         style:
                             TextButton.styleFrom(foregroundColor: primaryColor),
@@ -286,7 +285,7 @@ class _ManagementTabState extends State<_ManagementTab> {
                 child: _ModernStatCard(
                   title: 'ጠቅላላ አባላት', // Total Members
                   value: stats['totalMembers'].toString(),
-                  icon: Iconsax.people,
+                  icon: Icons.groups_outlined,
                   color: Colors.blueAccent,
                 ),
               ),
@@ -295,7 +294,7 @@ class _ManagementTabState extends State<_ManagementTab> {
                 child: _ModernStatCard(
                   title: 'አገልጋዮች', // Admins/Servers
                   value: stats['totalAdmins'].toString(),
-                  icon: Iconsax.user_octagon,
+                  icon: Icons.manage_accounts_outlined,
                   color: Colors.orangeAccent,
                 ),
               ),
@@ -323,9 +322,9 @@ class _ManagementTabState extends State<_ManagementTab> {
         style: GoogleFonts.notoSansEthiopic(),
         decoration: InputDecoration(
           hintText: 'በስም ወይም በኢሜይል ይፈልጉ...', // Search by Name or Email
-          prefixIcon: const Icon(Iconsax.search_normal, color: Colors.grey),
+          prefixIcon: const Icon(Icons.search_rounded, color: Colors.grey),
           suffixIcon: IconButton(
-            icon: const Icon(Iconsax.close_circle, color: Colors.grey),
+            icon: const Icon(Icons.close_rounded, color: Colors.grey),
             onPressed: () {
               _searchController.clear();
               _loadData(); // Reload all data
@@ -416,7 +415,7 @@ class _ManagementTabState extends State<_ManagementTab> {
             ),
             const SizedBox(width: 8),
             Icon(
-              Iconsax.arrow_down_1,
+              Icons.keyboard_arrow_down_rounded,
               size: 16,
               color: isSelected ? Colors.white70 : Colors.grey,
             ),
@@ -452,7 +451,7 @@ class _ManagementTabState extends State<_ManagementTab> {
                     title: const Text('Clear Filter',
                         style: TextStyle(color: Colors.red)),
                     leading:
-                        const Icon(Iconsax.close_circle, color: Colors.red),
+                        const Icon(Icons.close_rounded, color: Colors.red),
                     onTap: () => Navigator.pop(context, 'Clear'),
                   ),
                   const Divider(),
@@ -495,7 +494,7 @@ class _ManagementTabState extends State<_ManagementTab> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Iconsax.profile_delete,
+                  Icon(Icons.person_remove_outlined,
                       size: 60, color: Colors.grey.shade300),
                   const SizedBox(height: 16),
                   Text('No users found.',
@@ -604,7 +603,7 @@ class _UserListCard extends StatelessWidget {
           ],
         ),
         trailing: IconButton(
-          icon: Icon(Iconsax.printer, color: primaryColor),
+          icon: Icon(Icons.print_outlined, color: primaryColor),
           tooltip: 'Print Profile',
           onPressed: onPrint,
         ),

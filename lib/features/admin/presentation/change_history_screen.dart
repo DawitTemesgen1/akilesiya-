@@ -21,7 +21,8 @@ abstract class AmharicStringsChangeHistory {
 }
 
 class ChangeHistoryHubScreen extends StatefulWidget {
-  const ChangeHistoryHubScreen({super.key});
+  final bool embedded;
+  const ChangeHistoryHubScreen({super.key, this.embedded = false});
   @override
   State<ChangeHistoryHubScreen> createState() => _ChangeHistoryHubScreenState();
 }
@@ -49,10 +50,12 @@ class _ChangeHistoryHubScreenState extends State<ChangeHistoryHubScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-          title: Text(AmharicStringsChangeHistory.screenTitle,
-              style: GoogleFonts.notoSansEthiopic(
-                  fontWeight: FontWeight.bold))), // Translated
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text(AmharicStringsChangeHistory.screenTitle,
+                  style: GoogleFonts.notoSansEthiopic(
+                      fontWeight: FontWeight.bold))), // Translated
       body: FutureBuilder<List<dynamic>>(
         future: _summaryFuture,
         builder: (context, snapshot) {
