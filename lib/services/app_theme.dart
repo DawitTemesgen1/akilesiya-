@@ -2,38 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // --- Light Theme Colors ---
-  static const Color primary = Color(0xFF0D253C);
-  static const Color primaryLight = Color.fromARGB(255, 242, 243, 245);
-  static const Color accent = Color(0xFFFFD700);
-  static const Color background = Color(0xFFF4F7FC);
-  static const Color surface = Color.fromARGB(255, 219, 213, 213);
-  static const Color onSurface = Color.fromARGB(255, 2, 26, 49);
+  // --- Light Theme Colors (Sanctuary Royal Blue & Antique Gold) ---
+  static const Color primary = Color(0xFF1B4B8A); // Sanctuary Royal Blue
+  static const Color primaryLight = Color(0xFFEFF6FF);
+  static const Color accent = Color(0xFFC89B3C); // Antique Gold
+  static const Color background = Color(0xFFF8FAFC);
+  static const Color surface = Colors.white;
+  static const Color onSurface = Color(0xFF0F172A);
 
   // --- Dark Theme Colors ---
-  static const Color darkBackground = Color(0xFF1A1A2E); // Deep Navy Blue
-  static const Color darkSurface = Color(0xFF2A2A3E); // Elevated surface
-  static const Color darkOnSurface = Color(0xFFEAEAF1); // Soft off-white text
-  static const Color darkPrimary =
-      Color(0xFF1E3A5F); // Lighter navy for dark mode
-  static const Color darkAccent = Color(0xFFFFD700); // Gold accent (same)
+  static const Color darkBackground = Color(0xFF0B1120); // Deep Midnight Canvas
+  static const Color darkSurface = Color(0xFF131C31); // Elevated Dark Card
+  static const Color darkOnSurface = Color(0xFFF8FAFC);
+  static const Color darkPrimary = Color(0xFF60A5FA); // Crisp Sky Blue
+  static const Color darkAccent = Color(0xFFD4AF37); // Antique Gold
 
   // --- Text Colors (Light) ---
-  static const Color textPrimary =
-      Color(0xFF0D253C); // Dark Blue/Black for visibility
-  static const Color textSecondary = Color(0xFF555555); // Dark Gray
-  static const Color textLight =
-      Colors.white; // Keep white for text on dark backgrounds (buttons)
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF64748B); // Slate 500
+  static const Color textLight = Colors.white;
 
   // --- Text Colors (Dark) ---
-  static const Color darkTextPrimary = Color(0xFFEAEAF1);
-  static const Color darkTextSecondary = Color(0xFFB0B0C0);
+  static const Color darkTextPrimary = Color(0xFFF8FAFC);
+  static const Color darkTextSecondary = Color(0xFF94A3B8); // Slate 400
 
   // --- Semantic Colors ---
-  static const Color success = Color(0xFF28A745);
-  static const Color danger = Color(0xFFDC3545);
-  static const Color warning = Color(0xFFFFC107);
-  static const Color info = Color(0xFF17A2B8);
+  static const Color success = Color(0xFF10B981);
+  static const Color danger = Color(0xFFEF4444);
+  static const Color warning = Color(0xFFF59E0B);
+  static const Color info = Color(0xFF3B82F6);
 
   // --- Text Styles for Light Theme ---
   static final TextStyle headline1 = GoogleFonts.poppins(

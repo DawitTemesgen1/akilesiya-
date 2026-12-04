@@ -10,17 +10,18 @@ import 'dart:developer' as developer;
 import 'package:amde_haymanot_abalat_guday/services/api_service.dart';
 
 class AuthService {
-  /// LOGIN with Email + Password
-  ///
-  /// Traditional login with credentials.
+  /// LOGIN with Member ID (or legacy Email) + Password
   static Future<Map<String, dynamic>> login({
-    required String email,
+    String? memberId,
+    String? email,
     required String password,
     required String tenantName,
   }) async {
+    final identifier = (memberId ?? email ?? '').trim();
     try {
       final response = await ApiService.post('/auth/login', {
-        'email': email,
+        'memberId': identifier,
+        'email': identifier,
         'password': password,
         'tenantName': tenantName,
       });

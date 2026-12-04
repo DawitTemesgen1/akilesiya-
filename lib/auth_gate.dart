@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:amde_haymanot_abalat_guday/providers/user_provider.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/home_screen.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/start_screen.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/loading_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/home_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/start_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/loading_screen.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});

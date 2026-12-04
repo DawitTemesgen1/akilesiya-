@@ -309,10 +309,10 @@ flutter build windows --release
 
 ```
 lib/
-├── admin only/          # Admin-specific screens
-├── role based/          # Role-based screens (teachers, etc.)
-├── system admin/        # System administrator screens
-├── users screen/        # General user screens
+├── admin/               # Admin-specific screens
+├── role_based/          # Role-based screens (teachers, etc.)
+├── system_admin/        # System administrator screens
+├── screens/             # General user & student screens
 ├── services/            # API services and business logic
 ├── providers/           # State management (Riverpod/Provider)
 ├── models/              # Data models

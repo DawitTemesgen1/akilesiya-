@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:amde_haymanot_abalat_guday/role%20based/attendance_manager.dart';
+import 'package:amde_haymanot_abalat_guday/role_based/attendance_manager.dart';
 import 'package:amde_haymanot_abalat_guday/services/api_service.dart';
 import 'package:amde_haymanot_abalat_guday/services/offline_storage_service.dart';
 import 'package:amde_haymanot_abalat_guday/services/sync_service.dart';

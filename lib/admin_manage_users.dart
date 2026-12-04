@@ -8,7 +8,7 @@
 // // --- UI Theme Constants ---
 // const Color kAdminBackgroundColor = Color.fromARGB(255, 1, 37, 100);
 // const Color kAdminCardColor = Color.fromARGB(255, 4, 48, 122);
-// const Color kAdminPrimaryAccent = Color(0xFFFFD700);
+// const Color kAdminPrimaryAccent = Color(0xFFC5A059);
 // const Color kAdminSecondaryText = Color(0xFFB0C4DE);
 
 // class UnifiedAdminScreen extends StatefulWidget {

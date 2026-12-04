@@ -29,6 +29,22 @@ class UserAdminService {
         ApiService.get('/user-admin/users?verified=$isVerified'));
   }
 
+  /// Creates a new member account (university-style admin provisioning).
+  /// Backend strictly auto-generates the Member ID and returns initial credentials.
+  static Future<Map<String, dynamic>> createMemberAccount(
+      Map<String, dynamic> memberData) {
+    return _handleResponse(ApiService.post('/user-admin/users', memberData));
+  }
+
+  /// Resets a member's password and returns the new temporary password.
+  static Future<Map<String, dynamic>> resetUserPassword(String userId,
+      {String? password}) {
+    return _handleResponse(ApiService.put(
+      '/user-admin/users/$userId/reset-password',
+      password != null && password.isNotEmpty ? {'password': password} : {},
+    ));
+  }
+
   static Future<Map<String, dynamic>> getUserDetailsForAdmin(String userId) {
     return _handleResponse(ApiService.get('/user-admin/users/$userId'));
   }

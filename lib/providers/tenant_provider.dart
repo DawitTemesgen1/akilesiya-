@@ -24,7 +24,7 @@ class Tenant {
       primaryColor:
           _colorFromHex(json['primaryColor']) ?? const Color(0xFF012564),
       accentColor:
-          _colorFromHex(json['accentColor']) ?? const Color(0xFFFFD700),
+          _colorFromHex(json['accentColor']) ?? const Color(0xFFC5A059),
     );
   }
 

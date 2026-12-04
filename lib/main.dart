@@ -3,8 +3,8 @@ import 'dart:developer' as developer;
 // Required for ImageFilter
 
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
-import 'package:amde_haymanot_abalat_guday/role%20based/private.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/otp_verification_screen.dart';
+import 'package:amde_haymanot_abalat_guday/role_based/private.dart';
+import 'package:amde_haymanot_abalat_guday/screens/otp_verification_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,8 +15,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 
-import 'package:amde_haymanot_abalat_guday/admin%20only/post_management.dart';
-import 'package:amde_haymanot_abalat_guday/admin%20only/student_list.dart';
+import 'package:amde_haymanot_abalat_guday/admin/post_management.dart';
+import 'package:amde_haymanot_abalat_guday/admin/student_list.dart';
 import 'package:amde_haymanot_abalat_guday/app_restart_wrapper.dart';
 import 'package:amde_haymanot_abalat_guday/auth_gate.dart';
 import 'package:amde_haymanot_abalat_guday/providers/activity_provider.dart';
@@ -26,25 +26,25 @@ import 'package:amde_haymanot_abalat_guday/providers/sync_provider.dart';
 import 'package:amde_haymanot_abalat_guday/providers/tenant_provider.dart';
 import 'package:amde_haymanot_abalat_guday/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/providers/user_provider.dart';
-import 'package:amde_haymanot_abalat_guday/role%20based/admin_notes.dart';
+import 'package:amde_haymanot_abalat_guday/role_based/admin_notes.dart';
 import 'package:amde_haymanot_abalat_guday/services/api_service.dart';
-import 'package:amde_haymanot_abalat_guday/system%20admin/dashboard.dart';
-import 'package:amde_haymanot_abalat_guday/system%20admin/platform_analytics.dart';
-import 'package:amde_haymanot_abalat_guday/system%20admin/system_settings.dart';
-import 'package:amde_haymanot_abalat_guday/system%20admin/user_detail.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/content_manager.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/home_screen.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/login.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/settings_screen.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/signup.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/forgot_password_screen.dart';
+import 'package:amde_haymanot_abalat_guday/system_admin/dashboard.dart';
+import 'package:amde_haymanot_abalat_guday/system_admin/platform_analytics.dart';
+import 'package:amde_haymanot_abalat_guday/system_admin/system_settings.dart';
+import 'package:amde_haymanot_abalat_guday/system_admin/user_detail.dart';
+import 'package:amde_haymanot_abalat_guday/screens/content_manager.dart';
+import 'package:amde_haymanot_abalat_guday/screens/home_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/login.dart';
+import 'package:amde_haymanot_abalat_guday/screens/settings_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/signup.dart';
+import 'package:amde_haymanot_abalat_guday/screens/forgot_password_screen.dart';
 
-import 'package:amde_haymanot_abalat_guday/users%20screen/start_screen.dart';
-import 'package:amde_haymanot_abalat_guday/users%20screen/splash_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/start_screen.dart';
+import 'package:amde_haymanot_abalat_guday/screens/splash_screen.dart';
 
-// Your existing colors, now primarily for the Light Theme
-const Color primaryColor = Color.fromARGB(255, 1, 37, 100);
-const Color accentColor = Color(0xFFFFD700);
+// Sanctuary Royal Blue & Antique Gold (Harmonized with Akilesiya Logo)
+const Color primaryColor = Color(0xFF1B4B8A);
+const Color accentColor = Color(0xFFC89B3C);
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -172,7 +172,7 @@ class _MyAppState extends State<MyApp> {
               return OtpVerificationScreen(
                 email: extra['email'] as String,
                 password: extra['password'] as String?,
-                isRegistration: extra['isRegistration'] ?? true,
+                isRegistration: (extra['isRegistration'] as bool?) ?? true,
               );
             } else if (extra is String) {
               // From forgot password (legacy/direct string)
@@ -292,7 +292,7 @@ class _MyAppState extends State<MyApp> {
     final primaryColor =
         isDark ? ThemeProvider.darkPrimary : ThemeProvider.lightPrimary;
     final accentColor =
-        isDark ? ThemeProvider.darkPrimary : ThemeProvider.lightAccent;
+        isDark ? ThemeProvider.darkAccent : ThemeProvider.lightAccent;
 
     final scaffoldBg =
         isDark ? ThemeProvider.darkBackground : ThemeProvider.lightBackground;
@@ -303,9 +303,9 @@ class _MyAppState extends State<MyApp> {
     final secondaryTextColor =
         isDark ? ThemeProvider.darkSubtle : ThemeProvider.lightSubtle;
     final inputFillColor =
-        isDark ? const Color(0xFF232936) : const Color(0xFFF1F3F5);
-    final appBarColor = isDark ? ThemeProvider.darkBackground : primaryColor;
-    final appBarTextColor = Colors.white;
+        isDark ? const Color(0xFF1A243B) : const Color(0xFFFFFFFF);
+    final appBarColor = isDark ? ThemeProvider.darkSurface : primaryColor;
+    const appBarTextColor = Colors.white;
 
     final baseTextTheme =
         isDark ? Typography.whiteHelsinki : Typography.blackHelsinki;
@@ -348,13 +348,15 @@ class _MyAppState extends State<MyApp> {
         ),
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: accentColor,
-            foregroundColor: isDark ? Colors.black87 : primaryColor,
-            minimumSize: const Size(88, 52),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            backgroundColor: isDark ? const Color(0xFF2563EB) : primaryColor,
+            foregroundColor: Colors.white,
+            elevation: 0,
+            minimumSize: const Size(88, 50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             textStyle:
-                GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 16),
+                GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15),
           ),
         ),
         inputDecorationTheme: InputDecorationTheme(
@@ -362,15 +364,21 @@ class _MyAppState extends State<MyApp> {
           fillColor: inputFillColor,
           border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none),
+              borderSide: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0))),
           enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide.none),
+              borderSide: BorderSide(
+                  color: isDark
+                      ? const Color(0xFF1E293B)
+                      : const Color(0xFFE2E8F0))),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: accentColor, width: 2)),
+              borderSide: BorderSide(color: primaryColor, width: 1.5)),
           labelStyle: TextStyle(color: secondaryTextColor),
-          floatingLabelStyle: TextStyle(color: accentColor),
+          floatingLabelStyle: TextStyle(color: primaryColor),
           hintStyle: TextStyle(color: secondaryTextColor),
         ),
         textTheme: baseTextTheme
@@ -390,14 +398,16 @@ class _MyAppState extends State<MyApp> {
             ),
         cardTheme: CardThemeData(
           color: surfaceColor,
-          elevation: isDark ? 6 : 2,
-          shadowColor: Colors.black.withValues(alpha: isDark ? 0.7 : 0.1),
+          elevation: isDark ? 2 : 0,
+          shadowColor: Colors.black.withValues(alpha: isDark ? 0.3 : 0.04),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: isDark
-                ? BorderSide(
-                    color: accentColor.withValues(alpha: 0.15), width: 1)
-                : BorderSide.none,
+            side: BorderSide(
+              color: isDark
+                  ? const Color(0xFF2E3A4E)
+                  : const Color(0xFFE2E8F0),
+              width: 1,
+            ),
           ),
         ),
         bottomNavigationBarTheme: BottomNavigationBarThemeData(

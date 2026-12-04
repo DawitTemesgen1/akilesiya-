@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Manages the application's theme mode (light/dark/system).
 class ThemeProvider extends ChangeNotifier {
   static const String _themeModeKey = 'theme_mode';
-  ThemeMode _themeMode = ThemeMode.dark; // Default to dark theme
+  ThemeMode _themeMode = ThemeMode.light; // Default to clean Light Mode
 
   ThemeMode get themeMode => _themeMode;
 
@@ -20,13 +20,13 @@ class ThemeProvider extends ChangeNotifier {
       if (savedMode != null) {
         _themeMode = ThemeMode.values.firstWhere(
           (mode) => mode.toString() == savedMode,
-          orElse: () => ThemeMode.dark,
+          orElse: () => ThemeMode.light,
         );
         // Don't call notifyListeners here to avoid triggering rebuilds during init
       }
     } catch (e) {
-      // If loading fails, use dark default
-      _themeMode = ThemeMode.dark;
+      // If loading fails, use light default
+      _themeMode = ThemeMode.light;
     }
   }
 
@@ -63,26 +63,27 @@ class ThemeProvider extends ChangeNotifier {
     return _themeMode == ThemeMode.dark;
   }
 
-  // Dark Theme Colors (existing design)
-  static const Color darkBackground = Color(0xFF050511);
-  static const Color darkSurface = Color(0xFF151522);
-  static const Color darkPrimary = Color(0xFFFFC107); // Gold
-  static const Color darkOnSurface = Colors.white;
-  static const Color darkSubtle = Colors.white54;
+  // Dark Theme Colors (Sanctuary Royal Blue & Antique Gold)
+  static const Color darkBackground = Color(0xFF0B1120); // Deep Midnight Canvas
+  static const Color darkSurface = Color(0xFF131C31); // Elevated Dark Card
+  static const Color darkPrimary = Color(0xFF60A5FA); // Crisp Sky Blue
+  static const Color darkAccent = Color(0xFFD4AF37); // Antique Gold
+  static const Color darkOnSurface = Color(0xFFF8FAFC);
+  static const Color darkSubtle = Color(0xFF94A3B8);
 
-  // Light Theme Colors (attendance summary style)
-  static const Color lightBackground = Color(0xFFF8FAFC);
+  // Light Theme Colors (Sanctuary Royal Blue & Antique Gold)
+  static const Color lightBackground = Color(0xFFF8FAFC); // Crisp Canvas
   static const Color lightSurface = Colors.white;
-  static const Color lightPrimary = Color(0xFF1E3A8A); // Deep Blue
-  static const Color lightAccent = Color(0xFFFFD700); // Gold accent
-  static const Color lightOnSurface = Color(0xFF1E293B);
-  static const Color lightSubtle = Color(0xFF64748B);
+  static const Color lightPrimary = Color(0xFF1B4B8A); // Sanctuary Royal Blue
+  static const Color lightAccent = Color(0xFFC89B3C); // Antique Gold Accent
+  static const Color lightOnSurface = Color(0xFF0F172A);
+  static const Color lightSubtle = Color(0xFF475569);
 
-  // Common colors (same for both themes)
+  // Common semantic colors
   static const Color successColor = Color(0xFF10B981);
-  static const Color warningColor = Color(0xFFFD7E14);
-  static const Color dangerColor = Color(0xFFDC3545);
-  static const Color permissionColor = Color(0xFF0D6EFD);
+  static const Color warningColor = Color(0xFFF59E0B);
+  static const Color dangerColor = Color(0xFFEF4444);
+  static const Color permissionColor = Color(0xFF3B82F6);
 
   // Getters for current theme colors
   Color getBackgroundColor(BuildContext context) =>
@@ -95,7 +96,7 @@ class ThemeProvider extends ChangeNotifier {
       isDarkMode(context) ? darkPrimary : lightPrimary;
 
   Color getAccentColor(BuildContext context) =>
-      isDarkMode(context) ? darkPrimary : lightAccent;
+      isDarkMode(context) ? darkAccent : lightAccent;
 
   Color getOnSurfaceColor(BuildContext context) =>
       isDarkMode(context) ? darkOnSurface : lightOnSurface;
