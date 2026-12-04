@@ -1,6 +1,7 @@
 // lib/admin/member_management_cockpit.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
@@ -377,9 +378,12 @@ class _MemberManagementCockpitState extends State<MemberManagementCockpit> {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(Iconsax.call, size: 14, color: Colors.grey[600]),
+                Icon(Iconsax.personalcard, size: 14, color: Colors.grey[600]),
                 const SizedBox(width: 4),
-                Text(user['email'] ?? "No Email",
+                Text(
+                    (user['member_id']?.toString().isNotEmpty == true)
+                        ? user['member_id'].toString()
+                        : (user['email'] ?? 'No ID'),
                     style: TextStyle(fontSize: 12, color: Colors.grey[600])),
               ],
             ),
@@ -630,43 +634,155 @@ class _MemberDetailSheetState extends State<MemberDetailSheet> {
                 ),
               ),
               Text(
-                _userDetail!['email'] ?? "No Email",
-                style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                (_userDetail!['member_id']?.toString().isNotEmpty == true)
+                    ? _userDetail!['member_id'].toString()
+                    : (_userDetail!['email'] ?? 'No ID'),
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => AdminEditUserScreen(
-                        userId: widget.userId,
-                        userName: _userDetail!['full_name'] ?? widget.name,
-                      ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AdminEditUserScreen(
+                            userId: widget.userId,
+                            userName: _userDetail!['full_name'] ?? widget.name,
+                          ),
+                        ),
+                      ).then((didUpdate) {
+                        if (didUpdate == true) {
+                          _loadUserDetail();
+                        }
+                      });
+                    },
+                    icon: const Icon(Iconsax.edit, size: 16),
+                    label: Text(
+                      'ሙሉ መረጃ ቀይር',
+                      style: GoogleFonts.notoSansEthiopic(fontSize: 12),
                     ),
-                  ).then((didUpdate) {
-                    if (didUpdate == true) {
-                      _loadUserDetail();
-                    }
-                  });
-                },
-                icon: const Icon(Iconsax.edit, size: 16),
-                label: Text(
-                  "ሙሉ መረጃ ቀይር", // "Change Full Info"
-                  style: GoogleFonts.notoSansEthiopic(fontSize: 12),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _handleAdminResetPassword,
+                    icon: const Icon(Iconsax.key, size: 16),
+                    label: Text(
+                      'የይለፍ ቃል ዳግም አስጀምር',
+                      style: GoogleFonts.notoSansEthiopic(fontSize: 12),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.orange[800],
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _handleAdminResetPassword() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          'የይለፍ ቃል ዳግም አስጀምር',
+          style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'ለ${_userDetail?['full_name'] ?? widget.name} አዲስ ጊዜያዊ የይለፍ ቃል ይፈጠር?',
+          style: GoogleFonts.notoSansEthiopic(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('ሰርዝ'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('አዎ፣ ቀይር'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    final res = await UserAdminService.resetUserPassword(widget.userId);
+    if (!mounted) return;
+
+    if (res['success'] == true && res['data'] != null) {
+      final data = res['data'] as Map<String, dynamic>;
+      final memberId = data['member_id']?.toString() ??
+          _userDetail?['member_id']?.toString() ??
+          '';
+      final tempPass = data['temporary_password']?.toString() ?? '';
+      final slip = 'Member ID: $memberId\nNew Password: $tempPass';
+
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            'አዲስ የይለፍ ቃል ተፈጥሯል',
+            style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (memberId.isNotEmpty) SelectableText('Member ID: $memberId'),
+              const SizedBox(height: 8),
+              SelectableText(
+                'Password: $tempPass',
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: slip));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Copied to clipboard!')),
+                );
+              },
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Text('Copy'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('እሺ'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message']?.toString() ?? 'Reset failed'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Widget _buildSectionTitle(String title, IconData icon, Color primaryColor) {

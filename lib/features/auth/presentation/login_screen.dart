@@ -120,6 +120,50 @@ class _LoginState extends State<Login> {
     setState(() => _obscurePassword = !_obscurePassword);
   }
 
+  void _showAdminResetDialog(BuildContext context) {
+    final isAmharic = Localizations.localeOf(context).languageCode == 'am';
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            const Icon(Icons.admin_panel_settings_outlined,
+                color: AppColors.primaryColor),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isAmharic ? 'የይለፍ ቃል ዳግም ማስጀመር' : 'Password Reset',
+                style: GoogleFonts.notoSansEthiopic(
+                    fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          isAmharic
+              ? 'የይለፍ ቃልዎን ወይም የአባል መለያ ቁጥርዎን (Member ID) ከረሱ እባክዎ የሰንበት ትምህርት ቤቱን አስተዳዳሪ ያነጋግሩ። አስተዳዳሪው አዲስ የይለፍ ቃል ይሰጥዎታል።'
+              : 'If you forgot your password or Member ID, please contact your Sunday School administrator to reset your password.',
+          style: GoogleFonts.notoSansEthiopic(fontSize: 13.5, height: 1.5),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryColor,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+            child: Text(
+              isAmharic ? 'እሺ' : 'OK',
+              style: GoogleFonts.notoSansEthiopic(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTopControls(BuildContext context, bool isDark) {
     final surfaceColor =
         isDark ? AppColors.darkSurface : AppColors.surfaceColor;
@@ -355,8 +399,7 @@ class _LoginState extends State<Login> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton(
-                                onPressed: () =>
-                                    context.push('/forgot-password'),
+                                onPressed: () => _showAdminResetDialog(context),
                                 child: Text(
                                   l10n.loginForgotPassword,
                                   style: GoogleFonts.notoSansEthiopic(

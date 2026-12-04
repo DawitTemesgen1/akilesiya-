@@ -252,7 +252,9 @@ class UserListViewState extends State<UserListView> {
                         style: GoogleFonts.notoSansEthiopic(
                             color: onSurfaceColor)), // Translated
                     subtitle: Text(
-                        user['email'] ?? AmharicStringsUserAdmin.noEmail,
+                        (user['member_id']?.toString().isNotEmpty == true)
+                            ? user['member_id'].toString()
+                            : (user['email'] ?? AmharicStringsUserAdmin.noEmail),
                         style: GoogleFonts.notoSansEthiopic(
                             color: subtleTextColor)), // Translated
                     trailing: widget.isVerified

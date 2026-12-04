@@ -544,7 +544,9 @@ class _UserListCard extends StatelessWidget {
 
     final imageUrl = user['profile_image_url'];
     final name = user['full_name'] ?? 'No Name';
-    final email = user['email'] ?? 'No Email';
+    final email = (user['member_id']?.toString().isNotEmpty == true)
+        ? user['member_id'].toString()
+        : (user['email'] ?? 'No ID');
     final role = user['role'] ?? 'user';
 
     return Container(

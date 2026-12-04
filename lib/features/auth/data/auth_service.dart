@@ -54,6 +54,36 @@ class AuthService {
     }
   }
 
+  /// CHANGE PASSWORD for the currently logged-in member
+  static Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      final response = await ApiService.put('/auth/change-password', {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      });
+      final data = json.decode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Password updated successfully.',
+        };
+      }
+      return {
+        'success': false,
+        'message': data['message'] ?? 'Failed to change password.',
+      };
+    } catch (e) {
+      developer.log('ChangePassword Exception: $e', name: 'AuthService');
+      return {
+        'success': false,
+        'message': 'Connection error. Please try again.',
+      };
+    }
+  }
+
   /// REGISTER a new user
   ///
   /// Sends name, email, school to backend.

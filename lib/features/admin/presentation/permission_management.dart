@@ -272,8 +272,11 @@ class _RoleManagerViewState extends State<RoleManagerView> {
     setState(() {
       _filteredUsers = widget.allUsers.where((user) {
         final name = user['full_name']?.toString().toLowerCase() ?? '';
+        final memberId = user['member_id']?.toString().toLowerCase() ?? '';
         final email = user['email']?.toString().toLowerCase() ?? '';
-        final matchesSearch = name.contains(query) || email.contains(query);
+        final matchesSearch = name.contains(query) ||
+            memberId.contains(query) ||
+            email.contains(query);
         if (!matchesSearch) return false;
         final matchesDept = _selectedDepartment == null ||
             user['department'] == _selectedDepartment;
@@ -413,7 +416,10 @@ class _RoleManagerViewState extends State<RoleManagerView> {
                             style: GoogleFonts.notoSansEthiopic(
                                 color: onSurfaceColor,
                                 fontWeight: FontWeight.bold)),
-                        subtitle: Text(user['email'] ?? 'ኢሜይል የለም',
+                        subtitle: Text(
+                            (user['member_id']?.toString().isNotEmpty == true)
+                                ? user['member_id'].toString()
+                                : (user['email'] ?? 'መለያ ቁጥር የለም'),
                             style: TextStyle(color: subtleTextColor)),
                         trailing: Chip(
                           label: Text(role,
@@ -967,7 +973,10 @@ class _AttendancePreviewViewState extends State<AttendancePreviewView> {
                   title: Text(user['full_name'] ?? '',
                       style:
                           GoogleFonts.notoSansEthiopic(color: onSurfaceColor)),
-                  subtitle: Text(user['email'] ?? '',
+                  subtitle: Text(
+                      (user['member_id']?.toString().isNotEmpty == true)
+                          ? user['member_id'].toString()
+                          : (user['email'] ?? ''),
                       style:
                           GoogleFonts.notoSansEthiopic(color: subtleTextColor)),
                   onChanged: (_) => _toggleSelection(user),

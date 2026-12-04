@@ -313,9 +313,30 @@ class _ProfileScreenState extends State<ProfileScreen>
         Text(profile['full_name'] ?? l10n.profileNoName,
             style: GoogleFonts.notoSansEthiopic(
                 color: textColor, fontSize: 20, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        Text(profile['email'] ?? '',
-            style: GoogleFonts.poppins(color: subtleText, fontSize: 13)),
+        const SizedBox(height: 6),
+        if ((profile['member_id']?.toString() ?? '').isNotEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: primaryColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: primaryColor.withValues(alpha: 0.3)),
+            ),
+            child: Text(
+              profile['member_id'].toString(),
+              style: GoogleFonts.poppins(
+                color: primaryColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.5,
+              ),
+            ),
+          )
+        else
+          Text(
+            profile['email'] ?? '',
+            style: GoogleFonts.poppins(color: subtleText, fontSize: 13),
+          ),
       ],
     );
   }

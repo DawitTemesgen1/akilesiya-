@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:provider/provider.dart';
+import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
+import 'package:amde_haymanot_abalat_guday/features/auth/data/auth_service.dart';
 import 'package:amde_haymanot_abalat_guday/l10n/app_localizations.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/language_provider.dart';
@@ -17,6 +19,111 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   static const String _appVersion = '1.0.0';
   static const String _buildNumber = '1';
+
+  void _showChangePasswordDialog(BuildContext context, bool isAmharic) {
+    final formKey = GlobalKey<FormState>();
+    final currentCtrl = TextEditingController();
+    final newCtrl = TextEditingController();
+    final confirmCtrl = TextEditingController();
+    bool isSubmitting = false;
+
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(
+            isAmharic ? 'የይለፍ ቃል ቀይር' : 'Change Password',
+            style: GoogleFonts.notoSansEthiopic(
+                fontWeight: FontWeight.bold, fontSize: 18),
+          ),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: currentCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: isAmharic ? 'የአሁኑ የይለፍ ቃል' : 'Current Password',
+                    prefixIcon: const Icon(Iconsax.lock, size: 18),
+                  ),
+                  validator: (v) => (v == null || v.isEmpty)
+                      ? (isAmharic ? 'የአሁኑን የይለፍ ቃል ያስገቡ' : 'Required')
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: newCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: isAmharic ? 'አዲስ የይለፍ ቃል' : 'New Password',
+                    prefixIcon: const Icon(Iconsax.key, size: 18),
+                  ),
+                  validator: (v) => (v == null || v.length < 6)
+                      ? (isAmharic ? 'ቢያንስ 6 ፊደላት ያስገቡ' : 'Min 6 characters')
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: confirmCtrl,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText:
+                        isAmharic ? 'አዲሱን የይለፍ ቃል ያረጋግጡ' : 'Confirm New Password',
+                    prefixIcon: const Icon(Iconsax.tick_circle, size: 18),
+                  ),
+                  validator: (v) => v != newCtrl.text
+                      ? (isAmharic ? 'የይለፍ ቃላት አይመሳሰሉም' : 'Passwords do not match')
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
+              child: Text(isAmharic ? 'ሰርዝ' : 'Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) return;
+                      setDialogState(() => isSubmitting = true);
+                      final res = await AuthService.changePassword(
+                        currentPassword: currentCtrl.text,
+                        newPassword: newCtrl.text,
+                      );
+                      if (!ctx.mounted) return;
+                      setDialogState(() => isSubmitting = false);
+                      Navigator.of(ctx).pop();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(res['message']?.toString() ?? ''),
+                          backgroundColor: res['success'] == true
+                              ? AppColors.successColor
+                              : AppColors.errorColor,
+                        ),
+                      );
+                    },
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(isAmharic ? 'ቀይር' : 'Update'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   void _showLogoutDialog(
       BuildContext context, AppLocalizations l10n, bool isAmharic) {
@@ -122,6 +229,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildLanguageTile(context, languageProvider, l10n, isAmharic),
           ),
           const SizedBox(height: 24),
+
+          // Account Security Section (Change Password)
+          if (userProvider.isLoggedIn) ...[
+            _buildSectionHeader(
+              isAmharic ? 'የመለያ ደህንነት' : 'Account Security',
+              Iconsax.shield_security,
+              isAmharic,
+            ),
+            const SizedBox(height: 12),
+            Card(
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ListTile(
+                leading: const Icon(Iconsax.key),
+                title: Text(
+                  isAmharic ? 'የይለፍ ቃል ቀይር' : 'Change Password',
+                  style: isAmharic
+                      ? GoogleFonts.notoSansEthiopic()
+                      : GoogleFonts.poppins(),
+                ),
+                subtitle: Text(
+                  isAmharic
+                      ? 'የመግቢያ የይለፍ ቃልዎን በማንኛውም ጊዜ ይቀይሩ'
+                      : 'Update your account login password',
+                  style: GoogleFonts.notoSansEthiopic(fontSize: 12),
+                ),
+                trailing: const Icon(Iconsax.arrow_right_3, size: 18),
+                onTap: () => _showChangePasswordDialog(context, isAmharic),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
 
           // About Section
           _buildSectionHeader(
