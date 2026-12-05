@@ -2,6 +2,7 @@
 
 import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/shared/models/etcalendar.dart';
+import 'package:amde_haymanot_abalat_guday/features/admin/data/governance_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,27 +73,30 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
   final _passwordController = TextEditingController();
 
   static const List<String> _membershipTypes = [
+    'ደቂቃን',
+    'ሕፃናት',
+    'ታዳጊ',
+    'ወጣት',
+    'ጎልማሳ',
+    'ቅድመ ጊቢ ጉባኤ',
+    'የአጥቢያ ወጣቶች',
     'መደበኛ አባል',
     'ተባባሪ አባል',
-    'የሕፃናት ክፍል',
-    'የወጣቶች ክፍል',
-    'ሌላ',
   ];
 
   static const List<String> _departments = [
     'ትምህርት ክፍል',
+    'አባላት ጉዳይ ክፍል',
     'መዝሙር ክፍል',
-    'ኪነጥበብ ክፍል',
-    'ልማት ክፍል',
-    'ቁጥጥር ክፍል',
-    'መብዓና መስተነግዶ',
-    'አባላት ጉዳይ',
-    'ሂሳብ ክፍል',
-    'ፅህፈት ቤት',
+    'ቤተ-መጽሐፍት ክፍል',
     'ግንኙነት ክፍል',
-    'ቤተ መጻሕፍት ክፍል',
+    'ቁጥጥር ክፍል',
+    'ኪነ-ጥበብ ክፍል',
     'ንብረት ክፍል',
-    'ሚዲያ ክፍል',
+    'ልማት ክፍል',
+    'ሒሳብ ክፍል',
+    'መባና መስተንግዶ ክፍል',
+    'ጽ/ቤት',
     'ሌላ',
   ];
 
@@ -229,6 +233,20 @@ class _CreateMemberScreenState extends State<CreateMemberScreen> {
 
     if (result['success'] == true && result['data'] != null) {
       final data = result['data'] as Map<String, dynamic>;
+      // Notify ዋና ጸሐፊ via the Approval Engine for official membership sign-off
+      GovernanceService.createApprovalRequest(
+        requestType: 'NEW_MEMBER',
+        title: 'አዲስ አባል ምዝገባ፦ ${data['full_name'] ?? _fullNameController.text}',
+        description:
+            'መለያ ቁጥር፦ ${data['member_id'] ?? ''} • ምድብ፦ ${_membershipType ?? 'ያልተጠቀሰ'}',
+        targetEntityType: 'user',
+        targetEntityId: data['id']?.toString(),
+        payload: {
+          'member_id': data['member_id'],
+          'full_name': data['full_name'] ?? _fullNameController.text,
+          'stage_group': _membershipType,
+        },
+      );
       await _showCredentialsDialog(
         fullName: data['full_name']?.toString() ?? _fullNameController.text,
         memberId: data['member_id']?.toString() ?? '',

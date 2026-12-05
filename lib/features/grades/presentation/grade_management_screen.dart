@@ -18,6 +18,7 @@ import 'package:amde_haymanot_abalat_guday/core/storage/sync_service.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/data/user_admin_service.dart';
 import 'package:amde_haymanot_abalat_guday/core/constants/app_colors.dart';
 import 'package:amde_haymanot_abalat_guday/core/widgets/sync_status_indicator.dart';
+import 'package:amde_haymanot_abalat_guday/features/admin/data/governance_service.dart';
 import 'package:amde_haymanot_abalat_guday/shared/widgets/admin_ux_helpers.dart';
 
 // --- የዩአይ ገጽታ ቋሚዎች ---
@@ -30,6 +31,8 @@ const Color successColor = Color(0xFF10B981);
 const Color dangerColor = Color(0xFFEF4444);
 
 const List<String> spiritualClassOptions = [
+  'ቅድመ መደበኛ ሀ',
+  'ቅድመ መደበኛ ለ',
   '1ኛ ክፍል',
   '2ኛ ክፍል',
   '3ኛ ክፍል',
@@ -246,6 +249,7 @@ class _GradeEntryViewState extends State<GradeEntryView> {
   bool _isLoading = false;
   String? _selectedSpiritualClass;
   int? _selectedYear;
+  String _selectedExamType = 'academic'; // 'academic' | 'mezmur'
   List<Map<String, dynamic>> _students = [];
   List<Map<String, dynamic>> _coursesForClass = [];
   final TextEditingController _searchController = TextEditingController();
@@ -295,7 +299,8 @@ class _GradeEntryViewState extends State<GradeEntryView> {
       final results = await Future.wait([
         GradeService.getStudentsWithGrades(
             spiritualClass: _selectedSpiritualClass!, year: _selectedYear!),
-        GradeService.getCourses(_selectedSpiritualClass!, year: _selectedYear)
+        GradeService.getCourses(_selectedSpiritualClass!,
+            year: _selectedYear, examType: _selectedExamType)
       ]);
       if (mounted) {
         setState(() {
@@ -391,6 +396,31 @@ class _GradeEntryViewState extends State<GradeEntryView> {
                       color: Colors.black.withValues(alpha: 0.2), blurRadius: 10)
                 ]),
             child: Column(children: [
+              // Exam Track Selector: Academic (የትምህርት ውጤት) vs Mezmur Exam (የመዝሙር ፈተና)
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment<String>(
+                    value: 'academic',
+                    icon: const Icon(Icons.school_outlined, size: 17),
+                    label: Text('የትምህርት ውጤት',
+                        style: GoogleFonts.notoSansEthiopic(fontSize: 12.5)),
+                  ),
+                  ButtonSegment<String>(
+                    value: 'mezmur',
+                    icon: const Icon(Icons.music_note_rounded, size: 17),
+                    label: Text('የመዝሙር ፈተና',
+                        style: GoogleFonts.notoSansEthiopic(fontSize: 12.5)),
+                  ),
+                ],
+                selected: {_selectedExamType},
+                onSelectionChanged: (s) {
+                  setState(() => _selectedExamType = s.first);
+                  if (_selectedSpiritualClass != null && _selectedYear != null) {
+                    _fetchDataForFilters();
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
               Row(children: [
                 Expanded(
                     child: DropdownButtonFormField<String>(
@@ -482,7 +512,62 @@ class _GradeEntryViewState extends State<GradeEntryView> {
                           foregroundColor: Colors.black,
                           padding: const EdgeInsets.symmetric(vertical: 16)))),
               if (_students.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final isJunior = _selectedSpiritualClass == 'ቅድመ መደበኛ ሀ' ||
+                          _selectedSpiritualClass == 'ቅድመ መደበኛ ለ';
+                      final examLabel = _selectedExamType == 'mezmur'
+                          ? 'የመዝሙር ፈተና'
+                          : 'የትምህርት ውጤት';
+                      final res = await GovernanceService.createApprovalRequest(
+                        requestType: 'GRADE_BATCH',
+                        title:
+                            '$examLabel — $_selectedSpiritualClass ($_selectedYear ዓ.ም. • ${_students.length} ተማሪዎች)',
+                        description:
+                            '3-ደረጃ የውጤት ማጽደቂያ (የክፍሉ ሰብሳቢ → ${isJunior ? "ም/ሰብሳቢ" : "ሰብሳቢ"} → ቁጥጥር ክፍል)',
+                        targetEntityType: 'grade_batch',
+                        targetEntityId:
+                            '${_selectedSpiritualClass}_$_selectedYear',
+                        payload: {
+                          'spiritual_class': _selectedSpiritualClass,
+                          'year': _selectedYear,
+                          'exam_type': _selectedExamType,
+                          'stage_group': isJunior ? 'hitsanat' : 'wetat',
+                          'student_count': _students.length,
+                        },
+                      );
+                      if (!mounted) return;
+                      final ok = res['success'] == true;
+                      AdminUxHelpers.showFeedback(
+                        context,
+                        message: ok
+                            ? 'የክፍሉ ውጤት ለ3-ደረጃ ማጽደቂያ ቀርቧል።'
+                            : (res['message']?.toString() ?? 'ማቅረብ አልተሳካም።'),
+                        isError: !ok,
+                      );
+                    },
+                    icon: Icon(Icons.verified_outlined, color: accentColor, size: 18),
+                    label: Text(
+                      'የክፍሉን ውጤት ለማጽደቅ አቅርብ (${_students.length} ተማሪዎች)',
+                      style: GoogleFonts.notoSansEthiopic(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12.5,
+                        color: accentColor,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: accentColor),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                     controller: _searchController,
                     style: TextStyle(color: Colors.white),

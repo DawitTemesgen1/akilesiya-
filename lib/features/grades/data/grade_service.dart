@@ -28,8 +28,9 @@ class GradeService {
 
   // --- Course Management ---
   static Future<List<dynamic>> getCourses(String spiritualClass,
-      {int? year}) async {
-    String url = '/grades/courses?spiritual_class=$spiritualClass';
+      {int? year, String examType = 'academic'}) async {
+    String url =
+        '/grades/courses?spiritual_class=$spiritualClass&exam_type=$examType';
     if (year != null) {
       url += '&year=$year';
     }
@@ -41,10 +42,12 @@ class GradeService {
   static Future<Map<String, dynamic>> addCourse(
       {required String spiritualClass,
       required String courseName,
-      int? year}) async {
+      int? year,
+      String examType = 'academic'}) async {
     final body = {
       'spiritual_class': spiritualClass,
       'course_name': courseName,
+      'exam_type': examType,
       if (year != null) 'year': year
     };
     final response = await ApiService.post('/grades/courses', body);

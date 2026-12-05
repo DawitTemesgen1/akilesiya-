@@ -4,6 +4,7 @@ import 'package:amde_haymanot_abalat_guday/core/providers/theme_provider.dart';
 import 'package:amde_haymanot_abalat_guday/core/providers/user_provider.dart';
 import 'package:amde_haymanot_abalat_guday/features/activities/presentation/activity_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/activities/presentation/private_space_screen.dart';
+import 'package:amde_haymanot_abalat_guday/features/admin/presentation/approval_inbox_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/content_management_hub_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/member_management_cockpit.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/permission_management.dart';
@@ -11,6 +12,9 @@ import 'package:amde_haymanot_abalat_guday/features/admin/presentation/profile_s
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/profile_template_builder.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/school_audit_hub_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/admin/presentation/student_list.dart';
+import 'package:amde_haymanot_abalat_guday/features/admin/presentation/trash_screen.dart';
+import 'package:amde_haymanot_abalat_guday/features/admin/presentation/wusite_denib_governance_screen.dart';
+import 'package:amde_haymanot_abalat_guday/features/notifications/presentation/notifications_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/attendance/presentation/attendance_manager.dart';
 import 'package:amde_haymanot_abalat_guday/features/attendance/presentation/attendance_summary_screen.dart';
 import 'package:amde_haymanot_abalat_guday/features/family/presentation/family_view_screen.dart';
@@ -431,6 +435,26 @@ class AppDrawer extends StatelessWidget {
                             textSecondary,
                             border,
                           ),
+                          if (isSuperiorAdmin)
+                            _buildDrawerItem(
+                              context,
+                              icon: Icons.how_to_vote_outlined,
+                              title: 'የማጽደቂያ ጥያቄዎች',
+                              onTap: () => _pushScreen(
+                                context,
+                                const ApprovalInboxScreen(),
+                              ),
+                            ),
+                          if (isSuperiorAdmin)
+                            _buildDrawerItem(
+                              context,
+                              icon: Icons.account_tree_outlined,
+                              title: 'የውስጠ ደንብ መዋቅር እና ሹመት',
+                              onTap: () => _pushScreen(
+                                context,
+                                const WusiteDenibGovernanceScreen(),
+                              ),
+                            ),
                           if (isSuperiorAdmin ||
                               allowedScreens
                                   .contains('PERMISSIONS_AND_SCREENS'))
@@ -465,6 +489,16 @@ class AppDrawer extends StatelessWidget {
                                 const SchoolAuditHubScreen(),
                               ),
                             ),
+                          if (isSuperiorAdmin)
+                            _buildDrawerItem(
+                              context,
+                              icon: Icons.delete_sweep_outlined,
+                              title: 'መጣያ (የተሰረዙ)',
+                              onTap: () => _pushScreen(
+                                context,
+                                const TrashScreen(),
+                              ),
+                            ),
                         ],
 
                         // Personal Info
@@ -472,6 +506,15 @@ class AppDrawer extends StatelessWidget {
                           l10n.settingsUserInfo,
                           textSecondary,
                           border,
+                        ),
+                        _buildDrawerItem(
+                          context,
+                          icon: Icons.notifications_outlined,
+                          title: 'ማሳወቂያዎች',
+                          onTap: () => _pushScreen(
+                            context,
+                            const NotificationsScreen(),
+                          ),
                         ),
                         _buildDrawerItem(
                           context,

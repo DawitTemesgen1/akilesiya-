@@ -56,7 +56,24 @@ enum AttendanceStatus { present, absent, late, permission }
 
 enum Session { morning, afternoon }
 
-enum AttendanceType { learning, hymnLearning, awudemihiret, special }
+enum AttendanceType {
+  // መዝሙር ክፍል (6)
+  hymnLearning, // ዝማሬ ጥናት
+  awudemihiret, // ዓውደ ምሕረት
+  atekalayTinat, // አጠቃላይ ጥናት
+  tsidat, // ጽዳት
+  libisAteba, // ልብስ አጠባ
+  bealatAgelgilot, // በዓላት አገልግሎት
+  // አባላት ጉዳይ (3)
+  ametawiBeal, // ዓመታዊ በዓል
+  tekilalaGubae, // ጠቅላላ ጉባኤ
+  special, // ልዩ መገኘት (ብጁ)
+  // ትምህርት ክፍል (4)
+  learning, // መደበኛ ክፍል
+  silitena, // ሥልጠና
+  abinet, // አብነት ትምህርት
+  leyuLeyu, // ልዩ ልዩ (ብጁ)
+}
 
 // ===============================================================
 // MAIN WIDGET: AttendanceScreen
@@ -482,14 +499,32 @@ class _AttendanceTakerViewState extends State<AttendanceTakerView> {
     }
     if (item is AttendanceType) {
       switch (item) {
-        case AttendanceType.learning:
-          return AppLocalizations.of(context)!.attendanceTypeLearning;
         case AttendanceType.hymnLearning:
-          return AppLocalizations.of(context)!.attendanceTypeHymnLearning;
+          return 'መዝሙር • ዝማሬ ጥናት';
         case AttendanceType.awudemihiret:
-          return AppLocalizations.of(context)!.attendanceTypeAwudemihiret;
+          return 'መዝሙር • ዓውደ ምሕረት';
+        case AttendanceType.atekalayTinat:
+          return 'መዝሙር • አጠቃላይ ጥናት';
+        case AttendanceType.tsidat:
+          return 'መዝሙር • ጽዳት';
+        case AttendanceType.libisAteba:
+          return 'መዝሙር • ልብስ አጠባ';
+        case AttendanceType.bealatAgelgilot:
+          return 'መዝሙር • በዓላት አገልግሎት';
+        case AttendanceType.ametawiBeal:
+          return 'አባላት ጉዳይ • ዓመታዊ በዓል';
+        case AttendanceType.tekilalaGubae:
+          return 'አባላት ጉዳይ • ጠቅላላ ጉባኤ';
         case AttendanceType.special:
-          return AppLocalizations.of(context)!.attendanceTypeSpecial;
+          return 'አባላት ጉዳይ • ልዩ መገኘት (ብጁ)';
+        case AttendanceType.learning:
+          return 'ትምህርት • መደበኛ ክፍል';
+        case AttendanceType.silitena:
+          return 'ትምህርት • ሥልጠና';
+        case AttendanceType.abinet:
+          return 'ትምህርት • አብነት ትምህርት';
+        case AttendanceType.leyuLeyu:
+          return 'ትምህርት • ልዩ ልዩ (ብጁ)';
       }
     } else if (item is Session) {
       return item == Session.morning
