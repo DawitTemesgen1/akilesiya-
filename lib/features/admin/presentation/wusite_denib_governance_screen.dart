@@ -381,6 +381,10 @@ class _WusiteDenibGovernanceScreenState
 
     final isEffectiveSebsabi = _myContext['isEffectiveSebsabi'] == true ||
         _myContext['isSystemAdmin'] == true;
+    final headDeptIds = List<int>.from(
+      (_myContext['headDeptIds'] as List? ?? [])
+          .map((e) => int.tryParse(e.toString()) ?? -1),
+    );
 
     return Scaffold(
       backgroundColor: bg,
@@ -577,21 +581,23 @@ class _WusiteDenibGovernanceScreenState
                                             ),
                                           ),
                                         ),
-                                      const SizedBox(height: 8),
-                                      OutlinedButton.icon(
-                                        onPressed: () =>
-                                            _showPromoteSheet(scopedDept: dept),
-                                        icon: const Icon(
-                                            Icons.person_add_outlined,
-                                            size: 17),
-                                        label: Text(
-                                          'ፀሐፊ / ንዑስ ክፍል ተጠሪ ሹም',
-                                          style: GoogleFonts.notoSansEthiopic(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
+                                      if (headDeptIds.contains(deptId)) ...[
+                                        const SizedBox(height: 8),
+                                        OutlinedButton.icon(
+                                          onPressed: () =>
+                                              _showPromoteSheet(scopedDept: dept),
+                                          icon: const Icon(
+                                              Icons.person_add_outlined,
+                                              size: 17),
+                                          label: Text(
+                                            'ፀሐፊ / ንዑስ ክፍል ተጠሪ ሹም',
+                                            style: GoogleFonts.notoSansEthiopic(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
                                           ),
                                         ),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),
